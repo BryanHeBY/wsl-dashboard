@@ -4,6 +4,8 @@
 //! executes returned effects in order. It persists user intent before calling
 //! `set_intent` and owns all process handles, timers, and disk locks.
 
+pub mod journal;
+
 #[cfg(windows)]
 pub mod wsl;
 
