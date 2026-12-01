@@ -18,13 +18,14 @@ static TEMP_SERIAL: AtomicU64 = AtomicU64::new(0);
 pub enum SavedIntent {
     Run,
     StopRequested,
+    RunAfterStop,
     Stopped,
 }
 
 impl SavedIntent {
     pub fn intent(self) -> Intent {
         match self {
-            Self::Run => Intent::Run,
+            Self::Run | Self::RunAfterStop => Intent::Run,
             Self::StopRequested | Self::Stopped => Intent::Stop,
         }
     }
@@ -33,6 +34,7 @@ impl SavedIntent {
         match self {
             Self::Run => "run",
             Self::StopRequested => "stop-requested",
+            Self::RunAfterStop => "run-after-stop",
             Self::Stopped => "stopped",
         }
     }
@@ -49,6 +51,7 @@ pub fn read(path: &Path) -> io::Result<Option<SavedIntent>> {
     match data.strip_prefix(PREFIX) {
         Some("run\n") => Ok(Some(SavedIntent::Run)),
         Some("stop-requested\n") => Ok(Some(SavedIntent::StopRequested)),
+        Some("run-after-stop\n") => Ok(Some(SavedIntent::RunAfterStop)),
         Some("stopped\n") => Ok(Some(SavedIntent::Stopped)),
         _ => Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -107,6 +110,7 @@ mod tests {
             for expected in [
                 SavedIntent::Run,
                 SavedIntent::StopRequested,
+                SavedIntent::RunAfterStop,
                 SavedIntent::Stopped,
             ] {
                 write(&path, expected)?;
