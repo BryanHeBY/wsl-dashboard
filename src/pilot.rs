@@ -10,6 +10,9 @@ pub mod journal;
 pub mod protocol;
 
 #[cfg(windows)]
+pub mod pipe;
+
+#[cfg(windows)]
 pub mod wsl;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
