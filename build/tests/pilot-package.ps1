@@ -35,6 +35,9 @@ function Assert-PilotBinaries([string]$Directory) {
     if ($LASTEXITCODE -ne 0) { throw "Packaged CLI did not start: $cli" }
 }
 
+# The installer needs an existing parent for its log even without a ZIP extraction.
+New-Item -ItemType Directory -Path $root -Force | Out-Null
+
 if (-not $InstallerOnly) {
     Expand-Archive -LiteralPath $zip -DestinationPath $portable
     Assert-PilotBinaries $portable
