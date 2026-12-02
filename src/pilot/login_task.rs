@@ -61,6 +61,17 @@ fn xml_file_bytes(definition: &str) -> Vec<u8> {
         .collect()
 }
 
+fn write_task_definition(definition: &str) -> io::Result<tempfile::TempPath> {
+    use std::io::Write as _;
+
+    let mut file = tempfile::NamedTempFile::new()?;
+    file.write_all(&xml_file_bytes(definition))?;
+    file.flush()?;
+    // Close our Windows file handle before schtasks opens the same path.
+    // TempPath keeps the file in place until the child command finishes.
+    Ok(file.into_temp_path())
+}
+
 fn validate_sid(sid: &str) -> io::Result<()> {
     if sid.len() > 180
         || !sid.strip_prefix("S-1-").is_some_and(|rest| {
@@ -149,6 +160,31 @@ mod tests {
     }
 
     #[test]
+    fn registration_file_can_be_opened_exclusively_until_its_path_is_dropped() -> io::Result<()> {
+        use std::io::Read as _;
+        use std::os::windows::fs::OpenOptionsExt as _;
+
+        let definition = xml(
+            "S-1-5-21-123-456-789-1001",
+            Path::new(r"C:\Program Files\WSL Pilot\wsldashboard.exe"),
+        )?;
+        let temporary = write_task_definition(&definition)?;
+        let path: &Path = temporary.as_ref();
+        let path = path.to_owned();
+        let mut reader = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)?;
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes)?;
+        assert_eq!(bytes, xml_file_bytes(&definition));
+        drop(reader);
+        temporary.close()?;
+        assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
     fn rejects_unqualified_paths_and_user_ids_that_are_not_sids() {
         let sid = "S-1-5-21-123-456-789-1001";
         assert!(xml(sid, Path::new(r"relative\wsldashboard.exe")).is_err());
@@ -213,15 +249,12 @@ pub async fn register(sid: &str, dashboard: &Path) -> io::Result<()> {
         ));
     }
     let name = task_name(sid)?;
-    let definition = xml(sid, dashboard)?;
-    let mut file = tempfile::NamedTempFile::new()?;
-    use std::io::Write as _;
-    file.write_all(&xml_file_bytes(&definition))?;
-    file.flush()?;
+    let definition = write_task_definition(&xml(sid, dashboard)?)?;
+    let path: &Path = definition.as_ref();
     // The command receives separate Windows arguments, never a shell string.
     let mut cmd = schtasks()?;
     cmd.args(["/Create", "/TN", &name, "/XML"])
-        .arg(file.path())
+        .arg(path)
         .arg("/F");
     run(cmd).await.map(|_| ())
 }
