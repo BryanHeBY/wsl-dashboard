@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 param(
     [Parameter(Mandatory)][string]$Cli,
-    [Parameter(Mandatory)][string]$Gui
+    [Parameter(Mandatory)][string]$Gui,
+    [Parameter(Mandatory)][string]$ExpectedVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,10 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 
 $cliPath = (Resolve-Path -LiteralPath $Cli).Path
 $guiPath = (Resolve-Path -LiteralPath $Gui).Path
+$installedVersion = & $cliPath --version
+if ($LASTEXITCODE -ne 0 -or $installedVersion -ne "wsl-pilot $ExpectedVersion") {
+    throw "Expected the upgraded CLI version $ExpectedVersion, got: $installedVersion"
+}
 $root = Join-Path $env:RUNNER_TEMP "pilot-wsl-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
 $distro = "PilotSmoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
 $null = New-Item -Path $root -ItemType Directory
@@ -31,6 +36,7 @@ function Read-PilotStatus {
 }
 
 function Wait-For([string]$description, [scriptblock]$check) {
+    Write-Host "Checking $description"
     $deadline = [DateTime]::UtcNow.AddSeconds(75)
     do {
         $matched = & $check
@@ -63,7 +69,7 @@ if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $journalR
 }
 
 try {
-    Invoke-WebRequest -Uri 'https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-amd64.tar.gz' -OutFile $tar
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-amd64.tar.gz' -OutFile $tar
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $tar).Hash -ne 'c1e67ef7b17a6300e136118bd1dc04725009cb376c1aad10abcf8cd453628d58') {
         throw 'Ubuntu Base digest mismatch.'
     }

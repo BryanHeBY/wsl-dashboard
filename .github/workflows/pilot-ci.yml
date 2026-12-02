@@ -159,7 +159,9 @@ jobs:
           .\build\tests\pilot-package.ps1 -Version $env:PILOT_PACKAGE_VERSION -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe') -InstallerOnly
       - name: Verify disposable WSL with both GUI and CLI
         shell: powershell
-        run: .\build\tests\pilot-wsl.ps1 -Cli .\target\debug\wsl-pilot.exe -Gui .\target\debug\wsl-pilot-gui.exe
+        run: |
+          $installed = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke/WSL Dashboard'
+          .\build\tests\pilot-wsl.ps1 -Cli (Join-Path $installed 'wsl-pilot.exe') -Gui (Join-Path $installed 'wsl-pilot-gui.exe') -ExpectedVersion $env:PILOT_PACKAGE_VERSION
       - name: Seal the verified installer for the requested recipient
         if: github.event_name == 'workflow_dispatch' && inputs.installer_recipient != ''
         shell: pwsh
