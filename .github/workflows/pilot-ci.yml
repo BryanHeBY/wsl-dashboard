@@ -2,6 +2,11 @@ name: WSL Pilot Windows validation
 
 on:
   workflow_dispatch:
+    inputs:
+      installer_recipient:
+        description: "Base64 PEM public certificate for optional sealed x64 installer delivery"
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -17,6 +22,7 @@ on:
       - 'build/portable/build.ps1'
       - 'build/actions/github_release_prepare.ps1'
       - 'build/tests/pilot-package.ps1'
+      - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
   pull_request:
     paths:
@@ -32,21 +38,23 @@ on:
       - 'build/portable/build.ps1'
       - 'build/actions/github_release_prepare.ps1'
       - 'build/tests/pilot-package.ps1'
+      - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: pilot-ci-${{ github.ref }}
+  group: pilot-ci-${{ github.ref }}-${{ inputs.installer_recipient != '' && github.event_name == 'workflow_dispatch' && 'installer' || 'validation' }}
   cancel-in-progress: true
 
 jobs:
   native-windows:
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     env:
       CARGO_INCREMENTAL: '0'
+      PILOT_SEALED_INSTALLER: ${{ github.event_name == 'workflow_dispatch' && inputs.installer_recipient != '' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -83,7 +91,7 @@ jobs:
           } finally {
             Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
           }
-      - name: Verify installer, ZIP, and old executable path
+      - name: Build package for native upgrade verification
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -93,10 +101,21 @@ jobs:
             $result = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -WindowStyle Hidden -Wait -PassThru
             if ($result.ExitCode -ne 0) { throw "Inno Setup install failed: $($result.ExitCode)" }
           }
-          # The native CI executables exercise package layout without building them twice.
-          New-Item -ItemType Directory -Path target/release -Force | Out-Null
-          Copy-Item -LiteralPath target/debug/wsl-pilot-gui.exe,target/debug/wsl-pilot.exe,target/debug/wsldashboard.exe -Destination target/release
-          .\build\actions\github_release_prepare.ps1 -Version '0.0.1'
+          if ($env:PILOT_SEALED_INSTALLER -eq 'true') {
+            $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+            if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Failed to read Cargo version' }
+            cargo build --locked --release --bins
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            .\build\setup\build.ps1 -Version $version
+          } else {
+            # Routine validation exercises layout without compiling a second profile.
+            $version = '0.0.1'
+            New-Item -ItemType Directory -Path target/release -Force | Out-Null
+            Copy-Item -LiteralPath target/debug/wsl-pilot-gui.exe,target/debug/wsl-pilot.exe,target/debug/wsldashboard.exe -Destination target/release
+            .\build\actions\github_release_prepare.ps1 -Version $version
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "PILOT_PACKAGE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Check out the pre-rename installer baseline
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -119,4 +138,18 @@ jobs:
           } finally {
             Pop-Location
           }
-          .\build\tests\pilot-package.ps1 -Version '0.0.1' -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe')
+          .\build\tests\pilot-package.ps1 -Version $env:PILOT_PACKAGE_VERSION -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe') -InstallerOnly:($env:PILOT_SEALED_INSTALLER -eq 'true')
+      - name: Seal the verified installer for the requested recipient
+        if: github.event_name == 'workflow_dispatch' && inputs.installer_recipient != ''
+        shell: pwsh
+        env:
+          PILOT_INSTALLER_RECIPIENT: ${{ inputs.installer_recipient }}
+        run: .\build\actions\seal-pilot-installer.ps1 -Version $env:PILOT_PACKAGE_VERSION
+      - name: Retain encrypted installer only
+        if: github.event_name == 'workflow_dispatch' && inputs.installer_recipient != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsl-pilot-installer-sealed-${{ github.sha }}
+          path: ${{ runner.temp }}/pilot-installer-sealed.cms
+          if-no-files-found: error
+          retention-days: 7

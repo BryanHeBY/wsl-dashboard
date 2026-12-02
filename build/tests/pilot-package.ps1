@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$Version, [Parameter(Mandatory = $true)][string]$PreviousSetup)
+param([Parameter(Mandatory = $true)][string]$Version, [Parameter(Mandatory = $true)][string]$PreviousSetup, [switch]$InstallerOnly)
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -35,8 +35,10 @@ function Assert-PilotBinaries([string]$Directory) {
     if ($LASTEXITCODE -ne 0) { throw "Packaged CLI did not start: $cli" }
 }
 
-Expand-Archive -LiteralPath $zip -DestinationPath $portable
-Assert-PilotBinaries $portable
+if (-not $InstallerOnly) {
+    Expand-Archive -LiteralPath $zip -DestinationPath $portable
+    Assert-PilotBinaries $portable
+}
 
 # Run only on the disposable Windows runner; no task action or daemon is executed.
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -96,6 +98,12 @@ try {
         if (-not $oldProcess.HasExited) { Stop-Process -InputObject $oldProcess -Force }
     }
     Assert-PilotBinaries $installed
+    if ($InstallerOnly) {
+        $cliVersion = & $cli --version
+        if ($LASTEXITCODE -ne 0 -or $cliVersion -ne "wsl-pilot $Version") {
+            throw "Installed CLI version does not match the package: $cliVersion"
+        }
+    }
     Assert-Shortcuts 'wsl-pilot-gui.exe'
     $updatedTask = Get-ScheduledTask -TaskName $taskName
     if ($updatedTask.State -ne 'Disabled' -or $updatedTask.Actions.Execute -ne $oldTask.Actions.Execute -or $updatedTask.Actions.Arguments -ne $oldTask.Actions.Arguments) {
