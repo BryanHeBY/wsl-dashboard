@@ -9,7 +9,10 @@ $commit = git -C $repo rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $commit -ne $env:GITHUB_SHA) { throw 'Checkout does not match workflow SHA' }
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Missing verified installer: $filename" }
 
-$reportedVersion = (Get-Item -LiteralPath $installer).VersionInfo.ProductVersion
+# Inno pads the display string; use the exact numeric VS_FIXEDFILEINFO fields.
+$resource = (Get-Item -LiteralPath $installer).VersionInfo
+$reportedVersion = '{0}.{1}.{2}.{3}' -f $resource.ProductMajorPart, $resource.ProductMinorPart,
+    $resource.ProductBuildPart, $resource.ProductPrivatePart
 $expectedVersion = ($Version -replace '-.*$', '') + '.0'
 if ($reportedVersion -ne $expectedVersion) { throw "Unexpected installer product version: $reportedVersion" }
 
