@@ -6,7 +6,7 @@
 use std::process::{Command, Stdio};
 use std::{io, os::windows::process::CommandExt, path::PathBuf};
 
-use super::Observation;
+use super::protocol::Actual;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -39,11 +39,19 @@ pub fn keepalive(distro: &str) -> io::Result<Command> {
         "--exec",
         "/bin/sh",
         "-c",
-        // The fixed command also supports BusyBox, where sleep infinity is not
-        // consistently available. No distro or caller input is interpolated.
-        "while :; do sleep 3600; done",
+        r#"exec 9>/run/wsl-pilot-keepalive.lock
+flock -n 9 || exit 1
+exec 8<&0
+sleep infinity < /dev/null 8<&- &
+child=$!
+trap 'kill "$child" "$reader" 2>/dev/null; wait "$child" "$reader" 2>/dev/null' EXIT
+( IFS= read -r _ <&8; kill "$child" 2>/dev/null ) &
+reader=$!
+kill -0 "$child" || exit 1
+printf 'ready\n'
+wait "$child""#,
     ])
-    .stdout(Stdio::null())
+    .stdin(Stdio::piped())
     .stderr(Stdio::null());
     Ok(cmd)
 }
@@ -57,17 +65,17 @@ pub fn terminate(distro: &str) -> io::Result<Command> {
 /// Interpret the successful output of the quiet, running-only list. A
 /// command failure or malformed response is never proof that WSL stopped.
 /// Only use this after verifying that the named distro is registered.
-pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Observation {
+pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Actual {
     if !success {
-        return Observation::Unknown;
+        return Actual::Unknown;
     }
     let Ok(decoded) = decode_output(stdout) else {
-        return Observation::Unknown;
+        return Actual::Unknown;
     };
     if decoded.lines().any(|line| line.trim() == distro) {
-        Observation::Running
+        Actual::Running
     } else {
-        Observation::Stopped
+        Actual::Stopped
     }
 }
 
@@ -137,23 +145,23 @@ mod tests {
     fn matches_full_names_in_real_wsl_encoding() {
         let raw = "Arch Test\r\n麒麟\r\n";
         let utf16: Vec<_> = raw.encode_utf16().flat_map(u16::to_le_bytes).collect();
-        assert_eq!(observation(true, &utf16, "麒麟"), Observation::Running);
-        assert_eq!(observation(true, &utf16, "Arch"), Observation::Stopped);
+        assert_eq!(observation(true, &utf16, "麒麟"), Actual::Running);
+        assert_eq!(observation(true, &utf16, "Arch"), Actual::Stopped);
         assert_eq!(
             observation(true, raw.as_bytes(), "Arch Test"),
-            Observation::Running
+            Actual::Running
         );
-        assert_eq!(observation(true, b"", "Arch"), Observation::Stopped);
+        assert_eq!(observation(true, b"", "Arch"), Actual::Stopped);
     }
 
     #[test]
     fn bad_status_output_is_not_stopped() {
-        assert_eq!(observation(false, b"", "Arch"), Observation::Unknown);
+        assert_eq!(observation(false, b"", "Arch"), Actual::Unknown);
         assert_eq!(
             observation(true, &[0xff, 0xfe, b'A'], "Arch"),
-            Observation::Unknown
+            Actual::Unknown
         );
-        assert_eq!(observation(true, &[0, 0], "Arch"), Observation::Unknown);
+        assert_eq!(observation(true, &[0, 0], "Arch"), Actual::Unknown);
     }
 }
 
@@ -163,50 +171,162 @@ pub struct Native {
 }
 
 impl Native {
-    /// Pass the canonical name from the current user's registered inventory.
     pub fn new(distro: String) -> Self {
         Self { distro }
     }
 
-    async fn status(distro: &str) -> Observation {
+    pub async fn status(distro: &str) -> Actual {
         let Ok(list) = list_running() else {
-            return Observation::Unknown;
+            return Actual::Unknown;
         };
-        let mut cmd = tokio::process::Command::from(list);
-        cmd.kill_on_drop(true);
-        match tokio::time::timeout(std::time::Duration::from_secs(5), cmd.output()).await {
-            Ok(Ok(result)) => observation(result.status.success(), &result.stdout, distro),
-            _ => Observation::Unknown,
+        match timed_output(list, 5).await {
+            Ok(result) => observation(result.status.success(), &result.stdout, distro),
+            Err(_) => Actual::Unknown,
+        }
+    }
+
+    async fn require_stopped(distro: &str) -> io::Result<()> {
+        let mut list = command()?;
+        list.args(["--list", "--verbose"]);
+        let output = timed_output(list, 5).await?;
+        let output = checked(output, "list distributions")?;
+        let text = decode_output(&output.stdout)?;
+        if text.lines().skip(1).any(|line| {
+            let line = line.trim().trim_start_matches('*').trim_start();
+            line.strip_prefix(distro).is_some_and(|suffix| {
+                suffix.starts_with(char::is_whitespace)
+                    && suffix.split_ascii_whitespace().eq(["Stopped", "2"])
+            })
+        }) {
+            Ok(())
+        } else {
+            Err(io::Error::other(
+                "Windows must confirm the WSL 2 distribution is stopped",
+            ))
         }
     }
 }
 
+async fn timed_output(command: Command, seconds: u64) -> io::Result<std::process::Output> {
+    let mut cmd = tokio::process::Command::from(command);
+    cmd.kill_on_drop(true);
+    tokio::time::timeout(std::time::Duration::from_secs(seconds), cmd.output())
+        .await
+        .map_err(io::Error::other)?
+}
+
+fn checked(output: std::process::Output, operation: &str) -> io::Result<std::process::Output> {
+    if output.status.success() {
+        return Ok(output);
+    }
+    let detail = decode_output(&output.stderr).unwrap_or_default();
+    let detail = detail.trim();
+    Err(io::Error::other(format!(
+        "WSL could not {operation} ({}): {detail}",
+        output.status
+    )))
+}
+
 impl super::actor::Backend for Native {
-    fn spawn_keepalive(&self) -> io::Result<super::actor::Work<()>> {
+    fn spawn_keepalive(&self) -> io::Result<super::actor::Session> {
+        use std::time::Duration;
+        use tokio::{
+            io::{AsyncBufReadExt, BufReader},
+            sync::{oneshot, watch},
+            time::timeout,
+        };
+
         let mut cmd = tokio::process::Command::from(keepalive(&self.distro)?);
         let mut child = cmd.kill_on_drop(true).spawn()?;
-        Ok(Box::pin(async move {
-            let _ = child.wait().await;
-        }))
+        let (cancel, mut cancelled) = oneshot::channel();
+        let (mark_ready, ready) = watch::channel(false);
+        let stdin = child.stdin.take().expect("piped stdin");
+        let stdout = child.stdout.take().expect("piped stdout");
+        let task = tokio::spawn(async move {
+            let mut lines = BufReader::new(stdout).lines();
+            let handshake = tokio::select! {
+                _ = &mut cancelled => None,
+                line = timeout(Duration::from_secs(12), lines.next_line()) => Some(line),
+            };
+            if matches!(handshake, Some(Ok(Ok(Some(ref line)))) if line == "ready") {
+                mark_ready.send_replace(true);
+                tokio::select! {
+                    _ = cancelled => {}
+                    status = child.wait() => return Err(io::Error::other(format!("keepalive exited ({})", status?))),
+                }
+            }
+            // Closing only this client's stdin releases the guest sleep and
+            // its per-distro lock. Reap the client before a successor can run.
+            drop(stdin);
+            if timeout(Duration::from_secs(3), child.wait()).await.is_err() {
+                child.kill().await?;
+            }
+            if handshake.is_some() && !*mark_ready.borrow() {
+                return Err(io::Error::other(
+                    "guest keepalive did not become ready (requires flock and sleep infinity)",
+                ));
+            }
+            Ok(())
+        });
+        Ok(super::actor::Session {
+            cancel,
+            ready,
+            task,
+        })
     }
 
-    fn observe(&self) -> super::actor::Work<Observation> {
+    fn observe(&self) -> super::actor::Work<Actual> {
         let distro = self.distro.clone();
         Box::pin(async move { Self::status(&distro).await })
     }
 
-    fn terminate_and_observe(&self) -> super::actor::Work<Observation> {
+    fn start(&self, login: bool) -> super::actor::Work<io::Result<()>> {
         let distro = self.distro.clone();
         Box::pin(async move {
-            let Ok(terminate) = terminate(&distro) else {
-                return Observation::Unknown;
-            };
-            let mut cmd = tokio::process::Command::from(terminate);
-            cmd.kill_on_drop(true);
-            // A nonzero exit can also mean the distro already stopped; the
-            // final read is authoritative, not the localized error string.
-            let _ = tokio::time::timeout(std::time::Duration::from_secs(10), cmd.output()).await;
-            Self::status(&distro).await
+            let mut cmd = command()?;
+            cmd.args(["--distribution", &distro]);
+            if login {
+                let settings = super::daemon::legacy_settings()?;
+                if let Some(hook) = settings.get(&distro).and_then(|settings| settings.hook()) {
+                    cmd.args(["--user", "root", "--exec", hook]);
+                } else {
+                    cmd.args(["--exec", "/bin/true"]);
+                }
+            } else {
+                cmd.args(["--exec", "/bin/true"]);
+            }
+            checked(timed_output(cmd, 20).await?, "start distribution")?;
+            Ok(())
+        })
+    }
+
+    fn terminate(&self) -> super::actor::Work<io::Result<()>> {
+        let distro = self.distro.clone();
+        Box::pin(async move {
+            checked(
+                timed_output(terminate(&distro)?, 12).await?,
+                "terminate distribution",
+            )?;
+            Ok(())
+        })
+    }
+
+    fn prepare_login(&self) -> super::actor::Work<io::Result<()>> {
+        Box::pin(async {
+            let endpoint = super::pipe::Endpoint::current_user()?;
+            let dashboard = super::login_task::gui_executable(&std::env::current_exe()?);
+            super::login_task::register(endpoint.owner_sid(), &dashboard).await
+        })
+    }
+
+    fn compact(&self) -> super::actor::Work<io::Result<()>> {
+        let distro = self.distro.clone();
+        Box::pin(async move {
+            let path = super::disks::registered_disk(&distro)?;
+            Self::require_stopped(&distro).await?;
+            tokio::task::spawn_blocking(move || super::disks::compact(&path))
+                .await
+                .map_err(io::Error::other)?
         })
     }
 }

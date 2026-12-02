@@ -60,7 +60,7 @@ pub async fn perform_clone(
 
         // Step 1: Terminate source distro to release VHDX lock
         info!("WSL2 Clone: Terminating '{}' to release VHDX lock...", source_name);
-        let _ = dashboard.executor().execute_command(&["--terminate", &source_name]).await;
+        let _ = dashboard.executor().stop_distro(&source_name).await;
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
         // Step 2: Manual Copy to Temporary File

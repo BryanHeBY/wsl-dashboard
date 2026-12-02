@@ -37,7 +37,7 @@ pub fn xml(sid: &str, executable: &Path) -> io::Result<String> {
     Ok(format!(
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Start the WSL Pilot controller after login.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Start the WSL Pilot background process after login.</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{sid}</UserId></LogonTrigger></Triggers>
   <Principals>
     <Principal id="PilotUser">

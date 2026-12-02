@@ -7,9 +7,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::io;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-use super::{Intent, Observation, Phase, actor::Snapshot};
-
-pub const VERSION: u16 = 1;
+pub const VERSION: u16 = 2;
 const MAX_FRAME: usize = 64 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -24,9 +22,14 @@ pub struct Request {
 #[serde(rename_all = "kebab-case")]
 pub enum Operation {
     Status,
+    Snapshot,
     Watch,
     Start,
     Stop,
+    Keepalive(bool),
+    LoginStartup(bool),
+    Compact,
+    Logon { session: i64, legacy: bool },
 }
 
 impl Request {
@@ -61,15 +64,26 @@ pub struct Response {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Body {
-    State { status: Status },
-    Accepted { status: Status },
-    Error { code: String, message: String },
+    State {
+        status: Status,
+    },
+    Accepted {
+        status: Status,
+        keepalive_enabled_by_login: bool,
+    },
+    Error {
+        code: String,
+        message: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Status {
-    pub wants_running: bool,
     pub actual: Actual,
+    pub keepalive_enabled: bool,
+    pub keepalive: Keepalive,
+    pub login_startup: bool,
+    pub background_running: bool,
     pub operation: Activity,
 }
 
@@ -83,30 +97,33 @@ pub enum Actual {
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
+pub enum Keepalive {
+    Disabled,
+    Waiting,
+    Starting,
+    Running,
+    Retrying,
+    BackgroundNotRunning,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Activity {
     Idle,
-    Keepalive,
-    Retrying,
+    Starting,
     Stopping,
     Compacting,
 }
 
-impl From<Snapshot> for Status {
-    fn from((intent, observed, phase): Snapshot) -> Self {
+impl Status {
+    pub fn offline(actual: Actual, preferences: super::controller::Preferences) -> Self {
         Self {
-            wants_running: intent == Intent::Run,
-            actual: match observed {
-                Observation::Running => Actual::Running,
-                Observation::Stopped => Actual::Stopped,
-                Observation::Unknown => Actual::Unknown,
-            },
-            operation: match phase {
-                Phase::Idle => Activity::Idle,
-                Phase::Watching(_) => Activity::Keepalive,
-                Phase::Backoff(_) => Activity::Retrying,
-                Phase::Stopping(_) => Activity::Stopping,
-                Phase::Compacting(_) => Activity::Compacting,
-            },
+            actual,
+            keepalive_enabled: preferences.keepalive,
+            keepalive: Keepalive::BackgroundNotRunning,
+            login_startup: preferences.login != super::controller::Login::Off,
+            background_running: false,
+            operation: Activity::Idle,
         }
     }
 }
@@ -160,7 +177,8 @@ mod tests {
         let reply = Response {
             version: VERSION,
             body: Body::Accepted {
-                status: (Intent::Stop, Observation::Unknown, Phase::Stopping(31)).into(),
+                status: Status::offline(Actual::Unknown, Default::default()),
+                keepalive_enabled_by_login: false,
             },
         };
         write(&mut daemon, &reply).await?;

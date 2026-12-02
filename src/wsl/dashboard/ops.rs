@@ -99,7 +99,6 @@ impl WslDashboard {
     }
 
     pub async fn shutdown_wsl(&self) -> WslCommandResult<String> {
-        self.mark_all_distros_stopped().await;
         let _heavy_lock = self.heavy_op_lock.lock().await;
         self.increment_manual_operation();
         info!("Initiating WSL system shutdown");

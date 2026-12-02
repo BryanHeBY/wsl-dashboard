@@ -63,45 +63,11 @@ impl Default for StartupScript {
     }
 }
 
-#[derive(Debug, Deserialize, Clone)]
-pub struct CompressScript {
-    #[allow(dead_code)]
-    pub name: String,
-    pub url: String,
-}
-
-impl Default for CompressScript {
-    fn default() -> Self {
-        Self {
-            name: "Linux disk cleanup".to_string(),
-            url: String::new(),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub struct CompressSource {
-    #[allow(dead_code)]
-    pub name: String,
-    pub url: String,
-}
-
-impl Default for CompressSource {
-    fn default() -> Self {
-        Self {
-            name: "WSL Community".to_string(),
-            url: String::new(),
-        }
-    }
-}
-
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct HelperDistroData {
     pub setup_config: Option<HelperHomeLink>,
     pub vscode_extension: VSCodeExtension,
     pub startup_script: StartupScript,
-    pub compress_script: CompressScript,
-    pub compress_source: CompressSource,
 }
 
 // 3. wslui_helper_install data structure
@@ -418,4 +384,3 @@ pub struct HelperMountDiskData {
 #[allow(dead_code)]
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct UtilsPingData {}
-

@@ -7,7 +7,7 @@
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
     use std::process::{self, Command, ExitCode};
-    use wsldashboard::pilot::login_task::gui_executable;
+    use wsl_pilot::pilot::login_task::gui_executable;
 
     // Keep the process alive until the GUI/daemon exits so existing tasks
     // retain their multiple-instance and restart-on-failure behavior.

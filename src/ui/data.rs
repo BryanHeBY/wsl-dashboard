@@ -286,11 +286,29 @@ pub async fn refresh_data(app_handle: slint::Weak<AppWindow>, app_state: Arc<Mut
 static IS_REFRESHING: AtomicBool = AtomicBool::new(false);
 
 // Global static snapshot to prevent redundant refreshes across all threads
-static LAST_REFRESH_SNAPSHOT: Lazy<std::sync::Mutex<Option<Vec<(String, String, String, bool, Option<&'static str>, bool, String)>>>> = Lazy::new(|| std::sync::Mutex::new(None));
+use wsl_pilot::pilot::{client as pilot_client, protocol::{Activity, Keepalive, Operation, Status}};
+
+type DistroSnapshot = (String, String, String, bool, Option<&'static str>, Option<Status>, String);
+
+static LAST_REFRESH_SNAPSHOT: Lazy<std::sync::Mutex<Option<Vec<DistroSnapshot>>>> = Lazy::new(|| std::sync::Mutex::new(None));
 static LAST_INSTALLABLE_SNAPSHOT: Lazy<std::sync::Mutex<Option<Vec<String>>>> = Lazy::new(|| std::sync::Mutex::new(None));
 
 // Refresh UI list of installed distributions
+fn keepalive_label(status: Option<Status>) -> String {
+    let state = status.map_or(Keepalive::BackgroundNotRunning, |status| status.keepalive);
+    i18n::t(match state {
+        Keepalive::Disabled => "distro.keepalive_off",
+        Keepalive::Waiting => "distro.keepalive_waiting",
+        Keepalive::Starting => "distro.keepalive_starting",
+        Keepalive::Running => "distro.keepalive_running",
+        Keepalive::Retrying => "distro.keepalive_retrying",
+        Keepalive::BackgroundNotRunning => "distro.background_not_running",
+    })
+}
+
 pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: Arc<Mutex<AppState>>) {
+    static REFRESH: Mutex<()> = Mutex::const_new(());
+    let _refresh = REFRESH.lock().await;
     // Basic debounce: if already refreshing, skip this request
     if IS_REFRESHING.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
         return;
@@ -338,8 +356,14 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
     // Quick check: has the actual data changed before we do heavy icon loading?
     let instances_path = crate::config::ConfigManager::get_instances_path();
     let container = crate::config::instances::load_instances(&instances_path);
-    let current_snapshot: Vec<(String, String, String, bool, Option<&'static str>, bool, String)> = distros.iter().map(|d| {
-        let auto_startup = container.instances.get(&d.name).map(|c| c.auto_startup).unwrap_or(false);
+    let statuses: std::collections::HashMap<_, _> = futures_util::future::join_all(
+        distros.iter().map(|d| async {
+            let status = pilot_client::request(&d.name, Operation::Snapshot).await
+                .and_then(pilot_client::status).ok().map(|(status, _)| status);
+            (d.name.clone(), status)
+        })
+    ).await.into_iter().collect();
+    let current_snapshot: Vec<DistroSnapshot> = distros.iter().map(|d| {
         let distro_notes = container.instances.get(&d.name).map(|c| c.distro_notes.clone()).unwrap_or_default();
         (
             d.name.clone(),
@@ -347,7 +371,7 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
             format!("{:?}", d.version),
             d.is_default,
             crate::utils::icon_mapper::map_name_to_icon_key(&d.name),
-            auto_startup,
+            statuses.get(&d.name).copied().flatten(),
             distro_notes,
         )
     }).collect();
@@ -402,7 +426,7 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
                 icon_key,
                 crate::utils::icon_mapper::get_initial(&d.name),
                 icon_key.and_then(crate::utils::icon_mapper::load_icon_data),
-                container.instances.get(&d.name).map(|c| c.auto_startup).unwrap_or(false),
+                statuses.get(&d.name).copied().flatten(),
                 container.instances.get(&d.name).map(|c| c.distro_notes.clone()).unwrap_or_default(),
             ));
         }
@@ -469,7 +493,7 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
 
         if let Some(app) = app_handle.upgrade() {
             if data_changed {
-                let slint_distros: Vec<Distro> = intermediate_distros.into_iter().map(|(name, status, version, is_default, icon_key, initial, preloaded_icon, auto_startup, distro_notes)| {
+                let slint_distros: Vec<Distro> = intermediate_distros.into_iter().map(|(name, status, version, is_default, icon_key, initial, preloaded_icon, pilot, distro_notes)| {
                     let mut image = slint::Image::default();
                     let mut has_icon = false;
                     
@@ -490,7 +514,11 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
                         has_icon,
                         initial: initial.into(),
                         distro_display_name: crate::utils::icon_mapper::get_display_name(icon_key).into(),
-                        boot_run: auto_startup,
+                        keepalive_enabled: pilot.is_some_and(|state| state.keepalive_enabled),
+                        keepalive_label: keepalive_label(pilot).into(),
+                        login_startup: pilot.is_some_and(|state| state.login_startup),
+                        pilot_busy: pilot.is_some_and(|state| state.operation != Activity::Idle),
+                        compacting: pilot.is_some_and(|state| state.operation == Activity::Compacting),
                         notes: distro_notes.into(),
                     }
                 }).collect();
@@ -508,7 +536,11 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
                                 || old_distro.status != new_distro.status
                                 || old_distro.is_default != new_distro.is_default 
                                 || old_distro.has_icon != new_distro.has_icon
-                                || old_distro.boot_run != new_distro.boot_run
+                                || old_distro.keepalive_enabled != new_distro.keepalive_enabled
+                                || old_distro.keepalive_label != new_distro.keepalive_label
+                                || old_distro.login_startup != new_distro.login_startup
+                                || old_distro.pilot_busy != new_distro.pilot_busy
+                                || old_distro.compacting != new_distro.compacting
                                 || old_distro.notes != new_distro.notes {
                                 data_actually_changed = true;
                                 break;

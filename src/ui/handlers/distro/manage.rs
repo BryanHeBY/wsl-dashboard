@@ -387,9 +387,6 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     app.set_settings_distro_notes(instance_config.distro_notes.into());
                     app.set_settings_startup_script(instance_config.startup_script.into());
                     app.set_settings_terminal_proxy(instance_config.terminal_proxy);
-                    let is_task_exists = crate::network::scheduler::check_task_exists();
-                    app.set_settings_autostart(instance_config.auto_startup && is_task_exists);
-                    app.set_settings_is_task_exists(is_task_exists);
                     app.set_settings_terminal_dir_error("".into());
                     app.set_settings_vscode_dir_error("".into());
                     app.set_settings_distro_notes_error("".into());
@@ -435,7 +432,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
     {
         let ah_outer = app_handle.clone();
         let as_outer = app_state.clone();
-        app.on_confirm_distro_settings(move |name, terminal_dir, vscode_dir, distro_notes, is_default, autostart, startup_script, terminal_proxy| {
+        app.on_confirm_distro_settings(move |name, terminal_dir, vscode_dir, distro_notes, is_default, startup_script, terminal_proxy| {
             let ah = ah_outer.clone();
             let as_ptr = as_outer.clone();
             let name = name.to_string();
@@ -445,7 +442,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let startup_script = startup_script.to_string();
 
             let _ = slint::spawn_local(async move {
-                super::settings_logic::perform_save_settings(ah, as_ptr, name, terminal_dir, vscode_dir, distro_notes, is_default, autostart, startup_script, terminal_proxy).await;
+                super::settings_logic::perform_save_settings(ah, as_ptr, name, terminal_dir, vscode_dir, distro_notes, is_default, startup_script, terminal_proxy).await;
             });
         });
     }

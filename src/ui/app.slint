@@ -156,6 +156,7 @@ export component AppWindow inherits Window {
     in-out property <bool> colorful_icons <=> Theme.colorful_icons;
     in property <string> task_status_text: "";
     in property <bool> task_status_visible: false;
+    in property <bool> task_status_spinning: false;
     in property <Information> information;
     in property <[RootFSHelpItem]> rootfs_help_list: [{ name: "Ubuntu", url: AppConstants.ubuntu_wsl_images }];
     in property <SettingsStrings> settings_strings;
@@ -187,7 +188,6 @@ export component AppWindow inherits Window {
     in-out property <string> settings_distro_notes: "";
     in-out property <bool> settings_is_default: false;
     in-out property <bool> settings_lock_default: false;
-    in-out property <bool> settings_autostart: false;
     in-out property <string> settings_startup_script: "";
     in-out property <string> settings_startup_script_url: "";
     in-out property <string> settings_terminal_dir_error: "";
@@ -195,7 +195,6 @@ export component AppWindow inherits Window {
     in-out property <string> settings_distro_notes_error: "";
     in-out property <string> settings_startup_script_error: "";
     in-out property <string> settings_default_error: "";
-    in-out property <bool> settings_is_task_exists: true;
     in-out property <bool> settings_terminal_proxy: true;
     in-out property <bool> settings_enable_sparse: false;
     in-out property <bool> settings_sparse_fixed: false;
@@ -338,18 +337,6 @@ export component AppWindow inherits Window {
     in-out property <bool> mail_icon_always: true;
     in-out property <bool> hide_pin_icon: false;
 
-    in-out property <string> compress_vhdx_size: "---";
-    in-out property <string> compress_free_space: "---";
-    in-out property <bool> compress_space_sufficient: false;
-    in-out property <string> compress_backup_path: "";
-    in-out property <string> compress_script_url: "";
-    in-out property <string> compress_source_url: "";
-    in property <bool> compress_is_wsl2: true;
-    in property <bool> compress_is_sparse: false;
-    in-out property <bool> compress_enable_sparse: false;
-    in-out property <bool> compress_cleanup: true;
-    in-out property <bool> compress_backup: true;
-    in-out property <bool> compress_smart: false;
     
     // --- USB Properties ---
     in property <[UsbDevice]> usb_devices: [];
@@ -366,6 +353,8 @@ export component AppWindow inherits Window {
     // --- Callbacks ---
     callback select_tab(int);
     callback start_distro(string);
+    callback set_keepalive(string, bool);
+    callback set_login_startup(string, bool);
     callback stop_distro(string);
     callback restart_distro(string);
     callback terminal_distro(string);
@@ -381,7 +370,7 @@ export component AppWindow inherits Window {
     callback edit_bashrc_distro(string);
     callback information_clicked(string);
     callback settings_clicked(string);
-    callback confirm_distro_settings(string, string, string, string, bool, bool, string, bool);
+    callback confirm_distro_settings(string, string, string, string, bool, string, bool);
     callback delete_clicked(string);
     callback clone_distro(string);
     callback open_url(string);
@@ -482,7 +471,7 @@ export component AppWindow inherits Window {
 
     // Compress callbacks
     callback open_compress_dialog(string);
-    callback confirm_compress(string, bool, bool, bool, bool, string);
+    callback confirm_compress(string);
 
     // Crontab callbacks
     callback refresh_scheduler_tasks();
@@ -638,6 +627,8 @@ export component AppWindow inherits Window {
                                     root.open_url(url);
                                 }
                                 // ... callbacks omitted for brevity ...
+                                set_keepalive(n, value) => { root.set_keepalive(n, value); }
+                                set_login_startup(n, value) => { root.set_login_startup(n, value); }
                                 start_distro(n) => {
                                     root.start_distro(n);
                                 }
@@ -1235,7 +1226,6 @@ export component AppWindow inherits Window {
         settings_distro_notes <=> root.settings_distro_notes;
         settings_is_default <=> root.settings_is_default;
         settings_lock_default <=> root.settings_lock_default;
-        settings_autostart <=> root.settings_autostart;
         settings_startup_script <=> root.settings_startup_script;
         settings_startup_script_url: root.settings_startup_script_url;
         settings_terminal_dir_error: root.settings_terminal_dir_error;
@@ -1243,10 +1233,9 @@ export component AppWindow inherits Window {
         settings_distro_notes_error: root.settings_distro_notes_error;
         settings_startup_script_error: root.settings_startup_script_error;
         settings_default_error: settings_default_error;
-        settings_is_task_exists: settings_is_task_exists;
         settings_terminal_proxy <=> root.settings_terminal_proxy;
-        confirm_settings(n, td, vd, dn, id, as, ss, tp) => {
-            root.confirm_distro_settings(n, td, vd, dn, id, as, ss, tp);
+        confirm_settings(n, td, vd, dn, id, ss, tp) => {
+            root.confirm_distro_settings(n, td, vd, dn, id, ss, tp);
         }
         close_settings => {
             root.show_settings = false;
@@ -1323,20 +1312,8 @@ export component AppWindow inherits Window {
         // Compress
         show_compress: root.show_compress_dialog;
         compress_target_name: root.compress_distro_name;
-        compress_vhdx_size: root.compress_vhdx_size;
-        compress_free_space: root.compress_free_space;
-        compress_space_sufficient: root.compress_space_sufficient;
-        compress_backup_path: root.compress_backup_path;
-        compress_script_url: root.compress_script_url;
-        compress_source_url: root.compress_source_url;
-        compress_is_wsl2: root.compress_is_wsl2;
-        compress_is_sparse: root.compress_is_sparse;
-        compress_enable_sparse <=> root.compress_enable_sparse;
-        compress_cleanup <=> root.compress_cleanup;
-        compress_backup <=> root.compress_backup;
-        compress_smart <=> root.compress_smart;
-        confirm_compress(n, c, b, s, sc, u) => {
-            root.confirm_compress(n, c, b, s, sc, u);
+        confirm_compress(n) => {
+            root.confirm_compress(n);
         }
         cancel_compress => {
             root.show_compress_dialog = false;
@@ -1595,6 +1572,7 @@ export component AppWindow inherits Window {
         visible: root.task_status_visible;
         text: root.task_status_text;
         is_shown: root.task_status_visible;
+        spinning: root.task_status_spinning;
         max_container_width: root.width - 40px;
         x: (root.width - self.width) / 2;
         y: root.height - self.height - 14px;

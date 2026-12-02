@@ -88,7 +88,7 @@ pub fn spawn_state_listener(app_handle: slint::Weak<AppWindow>, app_state: Arc<M
                         continue;
                     }
                 };
-                state_changed.notified().await;
+                let _ = tokio::time::timeout(std::time::Duration::from_secs(3), state_changed.notified()).await;
             }
             
             // Debounce: limit minimum refresh interval to reduce memory pressure

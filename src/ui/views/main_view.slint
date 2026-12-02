@@ -13,6 +13,8 @@ component DistroList inherits VerticalLayout {
 
     // Callbacks - all must be passed through
     callback start_distro(string);
+    callback set_keepalive(string, bool);
+    callback set_login_startup(string, bool);
     callback stop_distro(string);
     callback restart_distro(string);
     callback terminal_distro(string);
@@ -39,8 +41,7 @@ component DistroList inherits VerticalLayout {
 
     for d[index] in distros: drop_wrapper := DropArea {
         width: 100%;
-        height: d.name == root.expanded_distro ? 96px : 48px;
-        animate height { duration: 200ms; easing: ease-out-quad; }
+        height: card.height;
 
         // Accept only move actions
         can-drop(event) => {
@@ -65,7 +66,7 @@ component DistroList inherits VerticalLayout {
             animate background { duration: 100ms; }
         }
 
-        DistroCard {
+        card := DistroCard {
             x: 0;
             y: 0;
             width: 100%;
@@ -84,6 +85,8 @@ component DistroList inherits VerticalLayout {
                     root.expanded_distro = d.name;
                 }
             }
+            keepalive_clicked(value) => { root.set_keepalive(d.name, value); }
+            login_startup_clicked(value) => { root.set_login_startup(d.name, value); }
             start_clicked => { root.start_distro(d.name); }
             stop_clicked => { root.stop_distro(d.name); }
             restart_clicked => { root.restart_distro(d.name); }
@@ -111,6 +114,8 @@ export component MainView inherits VerticalLayout {
 
     callback open_url(string);
     callback start_distro(string);
+    callback set_keepalive(string, bool);
+    callback set_login_startup(string, bool);
     callback stop_distro(string);
     callback restart_distro(string);
     callback terminal_distro(string);
@@ -156,6 +161,8 @@ export component MainView inherits VerticalLayout {
                 distro_list := DistroList {
                     distros: root.distros;
                     expanded_distro <=> root.expanded_distro;
+                    set_keepalive(n, value) => { root.set_keepalive(n, value); }
+                    set_login_startup(n, value) => { root.set_login_startup(n, value); }
                     start_distro(n) => {
                         root.start_distro(n);
                     }

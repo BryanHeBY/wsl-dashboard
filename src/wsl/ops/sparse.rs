@@ -29,11 +29,11 @@ pub async fn apply_sparse_vhdx(
         tokio::time::sleep(std::time::Duration::from_secs(3)).await;
         info!("Retrying set-sparse due to sharing violation for {}... ({}/5)", distro_name, retries + 1);
         
-        let _ = executor.execute_command(&["--terminate", distro_name]).await;
+        let _ = executor.stop_distro(distro_name).await;
         
         if retries >= 2 {
             warn!("Sharing violation persistent. Attempting wsl --shutdown as last resort...");
-            let _ = executor.execute_command(&["--shutdown"]).await;
+            let _ = executor.shutdown_wsl().await;
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         }
         

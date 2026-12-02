@@ -17,8 +17,6 @@ pub async fn run_scheduler_task(args: &[String], pos: usize, config_manager: &co
     crate::utils::system::cleanup_legacy_vbs_startup();
     
     // 4.1 Load all necessary configurations
-    let instances_path = config::ConfigManager::get_instances_path();
-    let container = config::instances::load_instances(&instances_path);
     let net_config = config_manager.get_network_config();
     let rules = &net_config.port_proxies;
     
@@ -32,13 +30,6 @@ pub async fn run_scheduler_task(args: &[String], pos: usize, config_manager: &co
             target_distros.insert(r.distro_name.clone());
         }
 
-        // Source 2: Distros with auto-startup enabled
-        for (name, inst) in &container.instances {
-            if inst.auto_startup {
-                target_distros.insert(name.clone());
-            }
-        }
-
         // Source 3: Distros with USB boot-attach configurations
         let usb_config = config_manager.get_usb_config();
         for device in usb_config.usb.values() {
@@ -48,33 +39,14 @@ pub async fn run_scheduler_task(args: &[String], pos: usize, config_manager: &co
         }
     }
 
-    // 4.3 Background startup for target distros (if configured for auto-startup)
-    let mut distros_spawned = 0;
-    for name in &target_distros {
-        if let Some(inst_config) = container.instances.get(name) {
-            if inst_config.auto_startup {
-                info!("Distro '{}' marked for auto-start. Spawning background init script...", name);
-                match crate::wsl::ops::keepalive::spawn_autostart(name) {
-                    Ok(()) => {
-                        debug!("Spawned keep-alive for auto-start distro '{}'", name);
-                        distros_spawned += 1;
-                    }
-                    Err(e) => {
-                        error!("Failed to spawn keep-alive for auto-start distro '{}': {}", name, e);
-                    }
-                }
-            }
+    #[cfg(windows)]
+    if pos + 1 == args.len() {
+        if let Err(error) = wsl_pilot::pilot::client::notify_logon(true).await {
+            tracing::error!(%error, "legacy instance login startup failed");
+            error_count += 1;
         }
     }
-    
-    // 4.4 Wait for network interfaces to stabilize if any distros were spawned
-    if distros_spawned > 0 {
-        info!("Waiting 5 seconds for {} spawned distros to stabilize network interfaces...", distros_spawned);
-        tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
-    } else {
-        info!("No new distros were spawned. Proceeding with existing running instances.");
-    }
-    
+
     // 4.5 Execute synchronization for each target distro
     for name in target_distros {
         let distro_rules: Vec<_> = rules.iter().filter(|r| r.distro_name == name).cloned().collect();

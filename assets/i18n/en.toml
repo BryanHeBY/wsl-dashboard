@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Home"
@@ -331,7 +331,8 @@ info_failed = "Information stats failed: {0}"
 update_latest = "This is currently the latest version"
 update_timeout = "Network timed out, try again later"
 update_failed = "Update check failed: {0}"
-compress_title = "Compress VHDX"
+compress_title = "Compact VHDX"
+compress_offline = "Compact the VHDX for {0}. Windows must confirm the distribution is stopped."
 compress_risk_desc_1 = "The compression operation involves low-level Export and Import commands."
 compress_risk_desc_2 = "Although safety checks are performed, data loss risks may still exist if abnormal scenarios like power failure occur during physical disk operations."
 compress_backup = "Backup as TAR image before compression (Recommended)"
@@ -489,6 +490,18 @@ store = "Microsoft Store"
 mirrors = "Online Distros (Mirrors)"
 
 [distro]
+keepalive = "Keepalive"
+keepalive_off = "Off"
+keepalive_waiting = "Waiting for the distribution to start"
+keepalive_starting = "Connecting"
+keepalive_running = "Active"
+keepalive_retrying = "Retrying"
+background_not_running = "Background process is not running"
+login_startup = "Start at Windows login"
+login_enabled_keepalive = "Keepalive was also enabled. You can change either setting independently."
+compress_requires_stopped = "Stop the distribution before compacting its disk"
+compress_requires_wsl2 = "Disk compaction requires WSL 2"
+compacting = "Compacting the disk"
 start = "Start"
 stop = "Stop"
 restart = "Restart"
@@ -608,6 +621,8 @@ distro_start_failed = "Failed to start distro '{0}': {1}"
 system_busy = "System is busy with another heavy task (Export,Move,Clone,Delete or Install). Please try again later."
 
 [task]
+compacting = "Compacting the disk for {0}…"
+compacted = "Compacted the disk for {0}."
 compress_starting = "Compressing \"{0}\"... (Step 1/5: Preparing)"
 compress_cleaning = "Compressing \"{0}\"... (Step 2/5: Cleaning internal space)"
 compress_fstrim = "Compressing \"{0}\"... (Step 3/5: Optimizing file system)"
@@ -696,5 +711,3 @@ error_restart_wsl = "Mount retry failed. Please check if the disk is in use by W
 error_already_mounted = "Disk is already mounted"
 error_name_duplicate = "Mount name '{0}' already exists"
 restart_confirm_msg = "Mount failed. The WSL mount state may need to be refreshed. Click Restart to reset WSL and automatically retry the mount."
-
-

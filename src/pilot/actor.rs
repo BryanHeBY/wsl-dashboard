@@ -1,375 +1,713 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Single-owner actor for one registered distribution. No GUI state or
-//! scheduler integration is required to drive it.
+//! One actor per distribution owns its WSL commands, retry and disk operation.
 
-use std::future::Future;
-use std::io;
-use std::path::PathBuf;
-use std::pin::Pin;
-use std::sync::Arc;
-use std::time::Duration;
+use std::{future::Future, io, path::PathBuf, pin::Pin, sync::Arc, time::Duration};
 
-use tokio::sync::{mpsc, oneshot, watch};
-use tokio::task::{AbortHandle, JoinSet};
-use tokio::time::{self, Instant, MissedTickBehavior};
+use tokio::{
+    sync::{mpsc, oneshot, watch},
+    task::JoinHandle,
+    time::{self, Instant, MissedTickBehavior},
+};
 
-use super::{Effect, Intent, Observation, Phase, controller::Controller};
+use super::{
+    controller::Login,
+    journal::{self, Saved},
+    protocol::{Activity, Actual, Keepalive, Operation, Status},
+};
 
 pub type Work<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
-pub type Snapshot = (Intent, Observation, Phase);
 
 pub trait Backend: Send + Sync + 'static {
-    // It is intentional that process creation happens before returning the
-    // wait future: the next Stop cannot race an undispatched Start.
-    fn spawn_keepalive(&self) -> io::Result<Work<()>>;
-    fn observe(&self) -> Work<Observation>;
-    fn terminate_and_observe(&self) -> Work<Observation>;
+    fn spawn_keepalive(&self) -> io::Result<Session>;
+    fn observe(&self) -> Work<Actual>;
+    fn start(&self, login: bool) -> Work<io::Result<()>>;
+    fn terminate(&self) -> Work<io::Result<()>>;
+    fn prepare_login(&self) -> Work<io::Result<()>>;
+    fn compact(&self) -> Work<io::Result<()>>;
 }
 
-enum Command {
-    Set(Intent, oneshot::Sender<io::Result<()>>),
+pub struct Session {
+    pub cancel: oneshot::Sender<()>,
+    pub ready: watch::Receiver<bool>,
+    pub task: JoinHandle<io::Result<()>>,
 }
 
-enum Completion {
-    Child(u64, Observation, bool),
-    Retry(u64),
-    Stopped(u64, Observation),
-    RetryStop(u64),
-    Probe(u64, Observation),
-}
+type Reply = oneshot::Sender<io::Result<bool>>;
 
 #[derive(Clone)]
 pub struct Client {
-    commands: mpsc::Sender<Command>,
-    state: watch::Receiver<Snapshot>,
+    commands: mpsc::Sender<(Operation, Reply)>,
+    state: watch::Receiver<Status>,
 }
 
 impl Client {
-    pub async fn set_intent(&self, intent: Intent) -> io::Result<()> {
+    pub async fn apply(&self, operation: Operation) -> io::Result<bool> {
         let (reply, result) = oneshot::channel();
         self.commands
-            .send(Command::Set(intent, reply))
+            .send((operation, reply))
             .await
-            .map_err(|_| io::Error::other("WSL Pilot controller exited"))?;
-        result
-            .await
-            .map_err(|_| io::Error::other("WSL Pilot controller exited"))?
+            .map_err(channel_closed)?;
+        result.await.map_err(channel_closed)?
     }
 
-    pub fn subscribe(&self) -> watch::Receiver<Snapshot> {
+    pub fn subscribe(&self) -> watch::Receiver<Status> {
         self.state.clone()
     }
 }
 
-pub async fn start<B: Backend>(
-    backend: Arc<B>,
-    path: PathBuf,
-    default: Intent,
-) -> io::Result<Client> {
-    let observed = backend.observe().await;
-    let (controller, effects) = Controller::restore(path, default, observed)?;
+fn channel_closed(_: impl std::fmt::Debug) -> io::Error {
+    io::Error::other("WSL Pilot controller exited")
+}
+
+pub fn start<B: Backend>(backend: Arc<B>, path: PathBuf, legacy_login: bool) -> io::Result<Client> {
+    let saved = journal::read(&path, legacy_login)?;
     let (commands, requests) = mpsc::channel(16);
-    let (publish, state) = watch::channel(controller.snapshot());
-    let mut actor = Actor {
-        backend,
-        controller,
-        jobs: JoinSet::new(),
-        watcher: None,
-        retry: None,
-        revision: 0,
-        probe_pending: false,
-        stop_failures: 0,
+    let mut status = Status::offline(Actual::Unknown, saved.preferences);
+    status.background_running = true;
+    status.keepalive = if saved.preferences.keepalive {
+        Keepalive::Waiting
+    } else {
+        Keepalive::Disabled
     };
-    actor.apply(effects);
-    tokio::spawn(actor.run(requests, publish));
+    let (publish, state) = watch::channel(status);
+    let actor = Actor {
+        backend,
+        path,
+        saved,
+        status,
+        publish,
+        child: None,
+        retry: None,
+        failures: 0,
+        compaction: None,
+    };
+    tokio::spawn(actor.run(requests));
     Ok(Client { commands, state })
 }
 
 struct Actor<B> {
     backend: Arc<B>,
-    controller: Controller,
-    jobs: JoinSet<Completion>,
-    watcher: Option<AbortHandle>,
-    retry: Option<AbortHandle>,
-    revision: u64,
-    probe_pending: bool,
-    stop_failures: u32,
+    path: PathBuf,
+    saved: Saved,
+    status: Status,
+    publish: watch::Sender<Status>,
+    child: Option<(Session, Instant, bool)>,
+    retry: Option<(Instant, bool)>,
+    failures: u32,
+    compaction: Option<(JoinHandle<io::Result<()>>, Reply)>,
 }
 
 impl<B: Backend> Actor<B> {
-    fn apply(&mut self, effects: impl IntoIterator<Item = Effect>) {
-        for effect in effects {
-            self.revision = self
-                .revision
-                .checked_add(1)
-                .expect("revision space exhausted");
-            match effect {
-                Effect::Spawn(ticket) => {
-                    let now = Instant::now();
-                    let ready = self.backend.spawn_keepalive();
-                    let backend = self.backend.clone();
-                    self.watcher = Some(self.jobs.spawn(async move {
-                        if let Ok(wait) = ready {
-                            wait.await;
-                        }
-                        let stable = now.elapsed() >= Duration::from_secs(30);
-                        Completion::Child(ticket, backend.observe().await, stable)
-                    }));
-                }
-                Effect::RetryAfter { ticket, seconds } => {
-                    self.retry = Some(self.jobs.spawn(async move {
-                        time::sleep(Duration::from_secs(seconds)).await;
-                        Completion::Retry(ticket)
-                    }));
-                }
-                Effect::CancelRetry(_) => {
-                    if let Some(timer) = self.retry.take() {
-                        timer.abort();
-                    }
-                }
-                Effect::Terminate(ticket) => {
-                    if let Some(watcher) = self.watcher.take() {
-                        watcher.abort();
-                    }
-                    self.stop_failures = 0;
-                    self.stop(ticket);
-                }
-                Effect::Compact(_) => unreachable!("disk worker is not connected"),
+    fn publish(&mut self) {
+        let prefs = self.saved.preferences;
+        self.status.login_startup = prefs.login != Login::Off;
+        self.status.keepalive_enabled = prefs.keepalive;
+        self.status.keepalive = if !prefs.keepalive {
+            Keepalive::Disabled
+        } else if self.retry.is_some() {
+            Keepalive::Retrying
+        } else if let Some((child, _, _)) = &self.child {
+            if *child.ready.borrow() {
+                Keepalive::Running
+            } else {
+                Keepalive::Starting
             }
+        } else {
+            Keepalive::Waiting
+        };
+        self.publish.send_if_modified(|current| {
+            if *current == self.status {
+                return false;
+            }
+            *current = self.status;
+            true
+        });
+    }
+
+    async fn run(mut self, mut requests: mpsc::Receiver<(Operation, Reply)>) {
+        if self.saved.pending_stop {
+            // A crash before confirmation retains the stop barrier.
+            if let Err(error) = self.stop().await {
+                tracing::warn!(%error, "could not finish interrupted WSL stop");
+            }
+            self.publish();
         }
-    }
-
-    fn stop(&mut self, ticket: u64) {
-        let terminate = self.backend.terminate_and_observe();
-        self.jobs
-            .spawn(async move { Completion::Stopped(ticket, terminate.await) });
-    }
-
-    async fn run(
-        mut self,
-        mut requests: mpsc::Receiver<Command>,
-        publish: watch::Sender<Snapshot>,
-    ) {
-        let mut poll = time::interval(Duration::from_secs(8));
-        poll.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        let mut tick = time::interval(Duration::from_millis(750));
+        tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        let mut next_probe = Instant::now();
         loop {
             tokio::select! {
-                request = requests.recv() => match request {
-                    Some(Command::Set(intent, reply)) => {
-                        let result = match intent {
-                            Intent::Run => self.controller.request_start(),
-                            Intent::Stop => self.controller.request_stop(),
-                        };
-                        match result {
-                            Ok(effects) => {
-                                self.apply(effects);
-                                publish.send_if_modified(|snapshot| {
-                                    assign(snapshot, self.controller.snapshot())
-                                });
-                                let _ = reply.send(Ok(()));
+                request = requests.recv() => {
+                    let Some((operation, reply)) = request else { break; };
+                    if operation == Operation::Compact {
+                        if let Err(error) = self.begin_compaction(reply).await {
+                            let (reply, error) = *error;
+                            let _ = reply.send(Err(error));
+                        }
+                    } else {
+                        let result = self.apply(operation).await;
+                        self.publish();
+                        let _ = reply.send(result);
+                    }
+                }
+                _ = tick.tick() => {
+                    if self.compaction.as_ref().is_some_and(|(task, _)| task.is_finished()) {
+                        let (task, reply) = self.compaction.take().unwrap();
+                        let result = task.await.map_err(io::Error::other).and_then(|result| result);
+                        self.status.actual = self.backend.observe().await;
+                        self.status.operation = Activity::Idle;
+                        self.publish();
+                        let _ = reply.send(result.map(|()| false));
+                    }
+                    if self.compaction.is_none() {
+                        self.check_child().await;
+                        if Instant::now() >= next_probe {
+                            next_probe = Instant::now() + Duration::from_secs(4);
+                            self.probe().await;
+                        }
+                        if let Some((deadline, recover)) = self.retry
+                            && deadline <= Instant::now()
+                        {
+                            self.retry = None;
+                            if recover || self.backend.observe().await == Actual::Running {
+                                self.spawn(recover);
                             }
-                            Err(error) => { let _ = reply.send(Err(error)); }
                         }
                     }
-                    None => return,
-                },
-                complete = self.jobs.join_next(), if !self.jobs.is_empty() => {
-                    if let Some(Ok(complete)) = complete {
-                        self.completed(complete);
-                    }
-                }
-                _ = poll.tick() => {
-                    if !self.probe_pending && !matches!(self.controller.snapshot().2, Phase::Stopping(_) | Phase::Compacting(_)) {
-                        self.probe_pending = true;
-                        let rev = self.revision;
-                        let observe = self.backend.observe();
-                        self.jobs.spawn(async move { Completion::Probe(rev, observe.await) });
-                    }
+                    self.publish();
                 }
             }
-            publish.send_if_modified(|snapshot| assign(snapshot, self.controller.snapshot()));
         }
     }
 
-    fn completed(&mut self, event: Completion) {
-        let next = match event {
-            Completion::Child(ticket, observed, stable) => {
-                if self.controller.snapshot().2 == Phase::Watching(ticket) {
-                    self.watcher = None;
-                }
-                self.controller.child_exited(ticket, observed, stable)
-            }
-            Completion::Retry(ticket) => {
-                if self.controller.snapshot().2 == Phase::Backoff(ticket) {
-                    self.retry = None;
-                }
-                self.controller.retry(ticket)
-            }
-            Completion::RetryStop(ticket) => {
-                if self.controller.snapshot().2 == Phase::Stopping(ticket) {
-                    self.stop(ticket);
-                }
-                None
-            }
-            Completion::Stopped(ticket, observed) if observed != Observation::Stopped => {
-                if self.controller.snapshot().2 == Phase::Stopping(ticket) {
-                    // Neither a process error nor an unverified query is
-                    // permission to let a queued start overtake this stop.
-                    let seconds = (1_u64 << self.stop_failures.min(6)).min(60);
-                    self.stop_failures = self.stop_failures.saturating_add(1);
-                    self.jobs.spawn(async move {
-                        time::sleep(Duration::from_secs(seconds)).await;
-                        Completion::RetryStop(ticket)
-                    });
-                }
-                None
-            }
-            Completion::Stopped(ticket, observed) => {
-                match self.controller.stop_finished(ticket, observed) {
-                    Ok(next) => next,
-                    Err(error) => {
-                        tracing::error!(%error, "could not record completed WSL operation");
-                        // Retain the stopping barrier while durable state is
-                        // unavailable. Never spawn before the journal commits.
-                        self.jobs.spawn(async move {
-                            time::sleep(Duration::from_secs(1)).await;
-                            Completion::Stopped(ticket, observed)
-                        });
-                        None
-                    }
-                }
-            }
-            Completion::Probe(rev, observed) => {
-                self.probe_pending = false;
-                if rev != self.revision {
-                    return;
-                }
-                self.controller.reconcile(observed)
-            }
-        };
-        self.apply(next);
+    fn save(&mut self, saved: Saved) -> io::Result<()> {
+        if self.saved != saved {
+            journal::write(&self.path, saved)?;
+            self.saved = saved;
+        }
+        Ok(())
     }
-}
 
-fn assign(old: &mut Snapshot, new: Snapshot) -> bool {
-    if *old == new {
-        false
-    } else {
-        *old = new;
-        true
+    async fn apply(&mut self, operation: Operation) -> io::Result<bool> {
+        let mut saved = self.saved;
+        match operation {
+            Operation::Start => self.start_instance(false).await?,
+            Operation::Stop => self.stop().await?,
+            Operation::Keepalive(enabled) => {
+                if enabled
+                    && !saved.preferences.keepalive
+                    && saved.preferences.login != Login::Pilot
+                {
+                    self.backend.prepare_login().await?;
+                }
+                saved.preferences.keepalive = enabled;
+                self.save(saved)?;
+                if enabled && self.compaction.is_none() && !self.saved.pending_stop {
+                    self.probe().await;
+                } else if !enabled {
+                    self.release().await?;
+                }
+            }
+            Operation::LoginStartup(enabled) => {
+                if enabled && saved.preferences.login != Login::Pilot {
+                    self.backend.prepare_login().await?;
+                }
+                let auto_enabled = saved.preferences.set_login(enabled);
+                self.save(saved)?;
+                if auto_enabled && self.compaction.is_none() && !self.saved.pending_stop {
+                    self.probe().await;
+                }
+                return Ok(auto_enabled);
+            }
+            Operation::Logon { session, legacy } => {
+                let source = if legacy { Login::Legacy } else { Login::Pilot };
+                if saved.last_login == Some(session) || !saved.preferences.starts_at_login(source) {
+                    return Ok(false);
+                }
+                if self.compaction.is_some() || self.saved.pending_stop {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        "WSL operation in progress",
+                    ));
+                }
+                saved.last_login = Some(session);
+                self.save(saved)?;
+                self.start_instance(true).await?;
+            }
+            Operation::Status => {
+                self.status.actual = self.backend.observe().await;
+            }
+            Operation::Watch | Operation::Snapshot | Operation::Compact => {
+                unreachable!("handled by the caller")
+            }
+        }
+        Ok(false)
+    }
+
+    async fn probe(&mut self) {
+        self.status.actual = self.backend.observe().await;
+        if self.saved.pending_stop && self.status.actual == Actual::Stopped {
+            let saved = Saved {
+                pending_stop: false,
+                ..self.saved
+            };
+            if let Err(error) = self.save(saved) {
+                tracing::warn!(%error, "could not record confirmed WSL stop");
+            }
+        }
+        if !self.saved.pending_stop
+            && self.child.is_none()
+            && self.retry.is_none()
+            && self.saved.preferences.attach(self.status.actual)
+        {
+            self.spawn(false);
+        }
+    }
+
+    fn spawn(&mut self, recover: bool) {
+        debug_assert!(
+            self.child.is_none() && self.compaction.is_none() && !self.saved.pending_stop
+        );
+        match self.backend.spawn_keepalive() {
+            Ok(child) => self.child = Some((child, Instant::now(), recover)),
+            Err(error) => {
+                tracing::warn!(%error, "could not launch WSL keepalive");
+                self.backoff(recover);
+            }
+        }
+    }
+
+    fn backoff(&mut self, recover: bool) {
+        let seconds = (1_u64 << self.failures.min(6)).min(60);
+        self.failures = self.failures.saturating_add(1);
+        self.retry = Some((Instant::now() + Duration::from_secs(seconds), recover));
+    }
+
+    async fn check_child(&mut self) {
+        if self
+            .child
+            .as_ref()
+            .is_some_and(|(child, _, _)| child.task.is_finished())
+        {
+            let (child, started, recovery) = self.child.take().unwrap();
+            let recover = recovery || *child.ready.borrow();
+            if let Ok(Err(error)) = child.task.await {
+                tracing::warn!(%error, "WSL keepalive exited");
+            }
+            self.status.actual = self.backend.observe().await;
+            if started.elapsed() >= Duration::from_secs(30) {
+                self.failures = 0;
+            }
+            self.backoff(recover);
+        }
+    }
+
+    async fn release(&mut self) -> io::Result<()> {
+        self.retry = None;
+        self.failures = 0;
+        if let Some((child, _, _)) = self.child.take() {
+            let _ = child.cancel.send(());
+            let _ = child.task.await.map_err(io::Error::other)?;
+        }
+        Ok(())
+    }
+
+    async fn start_instance(&mut self, login: bool) -> io::Result<()> {
+        if self.compaction.is_some() || self.saved.pending_stop {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "WSL operation in progress",
+            ));
+        }
+        self.status.actual = self.backend.observe().await;
+        if self.status.actual == Actual::Running && !login {
+            self.probe().await;
+            return Ok(());
+        }
+
+        self.status.operation = Activity::Starting;
+        self.publish();
+        let result = self.backend.start(login).await;
+        self.probe().await;
+        self.status.operation = Activity::Idle;
+        result?;
+        if self.status.actual != Actual::Running {
+            return Err(io::Error::other(
+                "Windows did not confirm the distribution started",
+            ));
+        }
+        Ok(())
+    }
+
+    async fn stop(&mut self) -> io::Result<()> {
+        if self.compaction.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "WSL disk is being compacted",
+            ));
+        }
+        self.save(Saved {
+            pending_stop: true,
+            ..self.saved
+        })?;
+        self.status.operation = Activity::Stopping;
+        self.publish();
+        // Even if releasing the client reports an error, terminate still has
+        // to finish ahead of any successor command.
+        let _ = self.release().await;
+        let result = self.backend.terminate().await;
+        self.status.actual = self.backend.observe().await;
+        self.status.operation = Activity::Idle;
+        if self.status.actual != Actual::Stopped {
+            return result.and(Err(io::Error::other(
+                "Windows did not confirm the distribution stopped",
+            )));
+        }
+        self.save(Saved {
+            pending_stop: false,
+            ..self.saved
+        })
+    }
+
+    async fn begin_compaction(&mut self, reply: Reply) -> Result<(), Box<(Reply, io::Error)>> {
+        if self.compaction.is_some() || self.saved.pending_stop {
+            return Err(Box::new((
+                reply,
+                io::Error::new(io::ErrorKind::WouldBlock, "WSL operation in progress"),
+            )));
+        }
+        self.status.actual = self.backend.observe().await;
+        if self.status.actual != Actual::Stopped {
+            self.publish();
+            return Err(Box::new((
+                reply,
+                io::Error::other("Windows must confirm the distribution is stopped"),
+            )));
+        }
+        if let Err(error) = self.release().await {
+            return Err(Box::new((reply, error)));
+        }
+        let work = self.backend.compact();
+        self.compaction = Some((tokio::spawn(work), reply));
+        self.status.operation = Activity::Compacting;
+        self.publish();
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{
-        Mutex,
-        atomic::{AtomicBool, Ordering},
-    };
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+    #[derive(Default)]
     struct Fake {
-        trace: Mutex<Vec<&'static str>>,
-        stop_gate: Arc<tokio::sync::Notify>,
-        stopped: Arc<AtomicBool>,
+        running: Arc<AtomicBool>,
+        live: Arc<AtomicUsize>,
+        spawns: AtomicUsize,
+        starts: AtomicUsize,
+        stops: AtomicUsize,
+        registrations: AtomicUsize,
+        compactions: Arc<AtomicUsize>,
+        crash: Arc<tokio::sync::Notify>,
+        finish_disk: Arc<tokio::sync::Notify>,
+        finish_stop: Arc<tokio::sync::Notify>,
+        pause_stop: AtomicBool,
     }
 
     impl Backend for Fake {
-        fn spawn_keepalive(&self) -> io::Result<Work<()>> {
-            self.trace.lock().unwrap().push("spawn");
-            Ok(Box::pin(std::future::pending()))
-        }
-
-        fn observe(&self) -> Work<Observation> {
-            Box::pin(async { Observation::Running })
-        }
-
-        fn terminate_and_observe(&self) -> Work<Observation> {
-            self.trace.lock().unwrap().push("terminate");
-            let gate = self.stop_gate.clone();
-            let stopped = self.stopped.clone();
-            Box::pin(async move {
-                gate.notified().await;
-                if stopped.load(Ordering::Relaxed) {
-                    Observation::Stopped
-                } else {
-                    Observation::Unknown
+        fn spawn_keepalive(&self) -> io::Result<Session> {
+            self.spawns.fetch_add(1, Ordering::SeqCst);
+            assert_eq!(
+                self.live.fetch_add(1, Ordering::SeqCst),
+                0,
+                "duplicate keepalive"
+            );
+            self.running.store(true, Ordering::SeqCst);
+            let (cancel, cancelled) = oneshot::channel();
+            let (_ready, ready) = watch::channel(true);
+            let crash = self.crash.clone();
+            let live = self.live.clone();
+            let task = tokio::spawn(async move {
+                tokio::select! {
+                    _ = cancelled => {}
+                    _ = crash.notified() => {}
                 }
+                live.fetch_sub(1, Ordering::SeqCst);
+                Ok(())
+            });
+            Ok(Session {
+                cancel,
+                ready,
+                task,
+            })
+        }
+
+        fn observe(&self) -> Work<Actual> {
+            let running = self.running.clone();
+            Box::pin(async move {
+                if running.load(Ordering::SeqCst) {
+                    Actual::Running
+                } else {
+                    Actual::Stopped
+                }
+            })
+        }
+
+        fn start(&self, _: bool) -> Work<io::Result<()>> {
+            self.starts.fetch_add(1, Ordering::SeqCst);
+            self.running.store(true, Ordering::SeqCst);
+            Box::pin(async { Ok(()) })
+        }
+
+        fn terminate(&self) -> Work<io::Result<()>> {
+            self.stops.fetch_add(1, Ordering::SeqCst);
+            assert_eq!(self.live.load(Ordering::SeqCst), 0);
+            let running = self.running.clone();
+            let finish = self.finish_stop.clone();
+            let pause = self.pause_stop.load(Ordering::SeqCst);
+            Box::pin(async move {
+                if pause {
+                    finish.notified().await;
+                }
+                running.store(false, Ordering::SeqCst);
+                Ok(())
+            })
+        }
+
+        fn prepare_login(&self) -> Work<io::Result<()>> {
+            self.registrations.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async { Ok(()) })
+        }
+
+        fn compact(&self) -> Work<io::Result<()>> {
+            let compactions = self.compactions.clone();
+            let finish = self.finish_disk.clone();
+            Box::pin(async move {
+                compactions.fetch_add(1, Ordering::SeqCst);
+                finish.notified().await;
+                Ok(())
             })
         }
     }
 
-    #[tokio::test]
-    async fn newer_start_waits_for_older_stop_to_finish() -> io::Result<()> {
-        let temp = tempfile::tempdir()?;
-        let backend = Arc::new(Fake {
-            trace: Mutex::new(Vec::new()),
-            stop_gate: Arc::new(tokio::sync::Notify::new()),
-            stopped: Arc::new(AtomicBool::new(true)),
-        });
-        let client = start(backend.clone(), temp.path().join("intent"), Intent::Run).await?;
-        let mut states = client.subscribe();
-        client.set_intent(Intent::Stop).await?;
-        client.set_intent(Intent::Run).await?;
-        assert!(matches!(states.borrow().2, Phase::Stopping(_)));
-        assert_eq!(*backend.trace.lock().unwrap(), ["spawn", "terminate"]);
-        backend.stop_gate.notify_one();
-        time::timeout(
-            Duration::from_secs(2),
-            states.wait_for(|state| matches!(state.2, Phase::Watching(_))),
-        )
-        .await
-        .map_err(io::Error::other)?
-        .map_err(io::Error::other)?;
+    async fn wait(client: &Client, condition: impl Fn(&Status) -> bool) -> io::Result<Status> {
+        let mut state = client.subscribe();
+        let found = time::timeout(Duration::from_secs(12), state.wait_for(condition))
+            .await
+            .map_err(io::Error::other)?
+            .map_err(io::Error::other)?;
+        Ok(*found)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn manual_running_instance_is_attached_once_and_can_be_released() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let fake = Arc::new(Fake::default());
+        let client = start(fake.clone(), dir.path().join("Arch"), false)?;
+        client.apply(Operation::Keepalive(true)).await?;
         assert_eq!(
-            *backend.trace.lock().unwrap(),
-            ["spawn", "terminate", "spawn"]
+            wait(&client, |s| s.actual == Actual::Stopped)
+                .await?
+                .keepalive,
+            Keepalive::Waiting
+        );
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 0);
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 0);
+
+        fake.running.store(true, Ordering::SeqCst);
+        wait(&client, |s| s.keepalive == Keepalive::Running).await?;
+        let (first, second) = tokio::join!(
+            client.apply(Operation::Keepalive(true)),
+            client.apply(Operation::Start),
+        );
+        first?;
+        second?;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 1);
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 0);
+
+        client.apply(Operation::Keepalive(false)).await?;
+        assert_eq!(fake.live.load(Ordering::SeqCst), 0);
+        assert_eq!(fake.stops.load(Ordering::SeqCst), 0);
+        assert!(fake.running.load(Ordering::SeqCst));
+        assert_eq!(
+            wait(&client, |s| s.keepalive == Keepalive::Disabled)
+                .await?
+                .actual,
+            Actual::Running
         );
         Ok(())
     }
 
-    #[tokio::test]
-    async fn failed_stop_verification_retries_before_starting() -> io::Result<()> {
-        let temp = tempfile::tempdir()?;
-        let backend = Arc::new(Fake {
-            trace: Mutex::new(Vec::new()),
-            stop_gate: Arc::new(tokio::sync::Notify::new()),
-            stopped: Arc::new(AtomicBool::new(false)),
-        });
-        let client = start(backend.clone(), temp.path().join("intent"), Intent::Run).await?;
-        let mut states = client.subscribe();
-        client.set_intent(Intent::Stop).await?;
-        client.set_intent(Intent::Run).await?;
-        backend.stop_gate.notify_one();
-        time::timeout(Duration::from_secs(4), async {
-            loop {
-                if backend.trace.lock().unwrap().len() == 3 {
-                    break;
-                }
-                time::sleep(Duration::from_millis(10)).await;
+    #[tokio::test(start_paused = true)]
+    async fn all_four_login_combinations_only_launch_when_configured() -> io::Result<()> {
+        for (login, keepalive) in [(false, false), (true, false), (false, true), (true, true)] {
+            let dir = tempfile::tempdir()?;
+            let fake = Arc::new(Fake::default());
+            let client = start(fake.clone(), dir.path().join("Arch"), false)?;
+            assert_eq!(client.apply(Operation::LoginStartup(login)).await?, login);
+            client.apply(Operation::Keepalive(keepalive)).await?;
+            let event = Operation::Logon {
+                session: 1,
+                legacy: false,
+            };
+            client.apply(event).await?;
+            client.apply(event).await?;
+            assert_eq!(fake.starts.load(Ordering::SeqCst), usize::from(login));
+            assert_eq!(
+                fake.spawns.load(Ordering::SeqCst),
+                usize::from(login && keepalive)
+            );
+            assert_eq!(
+                fake.registrations.load(Ordering::SeqCst),
+                usize::from(login || keepalive)
+            );
+            if login && !keepalive {
+                fake.running.store(false, Ordering::SeqCst);
+                wait(&client, |s| s.actual == Actual::Stopped).await?;
+                assert_eq!(fake.starts.load(Ordering::SeqCst), 1);
             }
+        }
+        Ok(())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn retries_exit_then_active_stop_disarms_retry_across_restart() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("Arch");
+        let fake = Arc::new(Fake::default());
+        fake.running.store(true, Ordering::SeqCst);
+        let client = start(fake.clone(), path.clone(), false)?;
+        client.apply(Operation::Keepalive(true)).await?;
+        wait(&client, |s| s.keepalive == Keepalive::Running).await?;
+
+        fake.running.store(false, Ordering::SeqCst);
+        fake.crash.notify_one();
+        wait(&client, |s| s.keepalive == Keepalive::Retrying).await?;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 1);
+        wait(&client, |s| s.keepalive == Keepalive::Running).await?;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 2);
+
+        fake.running.store(false, Ordering::SeqCst);
+        fake.crash.notify_one();
+        wait(&client, |s| s.keepalive == Keepalive::Retrying).await?;
+        client.apply(Operation::Stop).await?;
+        assert!(journal::read(&path, false)?.preferences.keepalive);
+        assert!(!journal::read(&path, false)?.pending_stop);
+        time::sleep(Duration::from_secs(8)).await;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 2);
+        drop(client);
+
+        let client = start(fake.clone(), path, false)?;
+        wait(&client, |s| {
+            s.keepalive == Keepalive::Waiting && s.actual == Actual::Stopped
         })
-        .await
-        .map_err(io::Error::other)?;
-        assert!(matches!(states.borrow().2, Phase::Stopping(_)));
+        .await?;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 2);
+        fake.running.store(true, Ordering::SeqCst);
+        wait(&client, |s| s.keepalive == Keepalive::Running).await?;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 3);
+        Ok(())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn newer_start_waits_for_confirmed_stop() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("Arch");
+        let fake = Arc::new(Fake::default());
+        fake.running.store(true, Ordering::SeqCst);
+        fake.pause_stop.store(true, Ordering::SeqCst);
+        let client = start(fake.clone(), path.clone(), false)?;
+        client.apply(Operation::Keepalive(true)).await?;
+        let stop = tokio::spawn({
+            let client = client.clone();
+            async move { client.apply(Operation::Stop).await }
+        });
+        let stopping = wait(&client, |s| s.operation == Activity::Stopping).await?;
+        assert_eq!(stopping.actual, Actual::Running);
+        assert!(journal::read(&path, false)?.pending_stop);
+        let later_start = tokio::spawn({
+            let client = client.clone();
+            async move { client.apply(Operation::Start).await }
+        });
+        tokio::task::yield_now().await;
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 0);
+        fake.finish_stop.notify_one();
+        stop.await??;
+        later_start.await??;
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 1);
+        assert!(!journal::read(&path, false)?.pending_stop);
+        Ok(())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn compaction_rejects_running_and_blocks_manual_start_and_retry() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let fake = Arc::new(Fake::default());
+        fake.running.store(true, Ordering::SeqCst);
+        let client = start(fake.clone(), dir.path().join("Arch"), false)?;
+        client.apply(Operation::Keepalive(true)).await?;
+        assert!(client.apply(Operation::Compact).await.is_err());
+        assert_eq!(fake.stops.load(Ordering::SeqCst), 0);
+        fake.running.store(false, Ordering::SeqCst);
+        fake.crash.notify_one();
+        wait(&client, |s| s.keepalive == Keepalive::Retrying).await?;
+
+        let compact = tokio::spawn({
+            let client = client.clone();
+            async move { client.apply(Operation::Compact).await }
+        });
+        let busy = wait(&client, |s| s.operation == Activity::Compacting).await?;
+        assert_eq!(busy.keepalive, Keepalive::Waiting);
         assert_eq!(
-            *backend.trace.lock().unwrap(),
-            ["spawn", "terminate", "terminate"]
+            client.apply(Operation::Start).await.unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
         );
-        backend.stopped.store(true, Ordering::Relaxed);
-        backend.stop_gate.notify_one();
-        time::timeout(
-            Duration::from_secs(2),
-            states.wait_for(|state| matches!(state.2, Phase::Watching(_))),
-        )
-        .await
-        .map_err(io::Error::other)?
-        .map_err(io::Error::other)?;
+        time::sleep(Duration::from_secs(8)).await;
+        assert_eq!(fake.spawns.load(Ordering::SeqCst), 1);
+        assert_eq!(fake.compactions.load(Ordering::SeqCst), 1);
+        fake.finish_disk.notify_one();
+        compact.await??;
         assert_eq!(
-            *backend.trace.lock().unwrap(),
-            ["spawn", "terminate", "terminate", "spawn"]
+            wait(&client, |s| s.operation == Activity::Idle)
+                .await?
+                .actual,
+            Actual::Stopped
         );
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 0);
+        Ok(())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn migrated_login_follows_only_legacy_trigger_until_explicit_change() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("Arch");
+        let fake = Arc::new(Fake::default());
+        let client = start(fake.clone(), path.clone(), true)?;
+        client
+            .apply(Operation::Logon {
+                session: 1,
+                legacy: false,
+            })
+            .await?;
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 0);
+        assert!(!path.exists());
+        client
+            .apply(Operation::Logon {
+                session: 1,
+                legacy: true,
+            })
+            .await?;
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 1);
+        client.apply(Operation::LoginStartup(false)).await?;
+        client
+            .apply(Operation::Logon {
+                session: 2,
+                legacy: true,
+            })
+            .await?;
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 1);
         Ok(())
     }
 }

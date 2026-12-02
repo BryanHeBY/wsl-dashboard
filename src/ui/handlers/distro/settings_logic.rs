@@ -15,7 +15,6 @@ pub async fn perform_save_settings(
     vscode_dir: String,
     distro_notes: String,
     is_default: bool,
-    autostart: bool,
     startup_script: String,
     terminal_proxy: bool,
 ) {
@@ -71,7 +70,7 @@ pub async fn perform_save_settings(
             app.set_settings_distro_notes_error("".into());
         }
 
-        if autostart && !startup_script.trim().is_empty() {
+        if !startup_script.trim().is_empty() {
             let startup_script_trimmed = startup_script.trim();
             if startup_script_trimmed == crate::app::WSL_INIT_SCRIPT {
                 app.set_settings_startup_script_error(crate::i18n::t("dialog.startup_script_forbidden").into());
@@ -106,7 +105,7 @@ pub async fn perform_save_settings(
         terminal_dir,
         vscode_dir,
         distro_notes,
-        auto_startup: autostart,
+        auto_startup: state_legacy_login(&as_ptr, &name).await,
         startup_script: startup_script.clone(),
         terminal_proxy,
     };
@@ -125,64 +124,9 @@ pub async fn perform_save_settings(
         let _ = executor.execute_command(&["--set-default", &name]).await;
     }
 
-    // 4. Handle Autostart
-    if autostart {
-        match crate::wsl::ops::keepalive::write_script(&executor, &name, startup_script.trim()).await
-        {
-            Ok(()) => info!("Wrote init script for '{}'", name),
-            Err(e) => error!("Failed to write init script for '{}': {}", name, e),
-        }
-
-        // 5. Ensure the scheduled task exists and points to the current exe
-        // (portable installs may have been moved to another directory)
-        match crate::network::scheduler::ensure_task_registered() {
-            Ok(true) => {
-                info!("Successfully registered/updated auto-start task via elevation.");
-                // Show a toast success message
-                let ah_toast = ah.clone();
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(app) = ah_toast.upgrade() {
-                        app.set_task_status_text("Task successfully scheduled".into());
-                        app.set_task_status_visible(true);
-
-                        let ah_hide = ah_toast.clone();
-                        slint::Timer::single_shot(std::time::Duration::from_secs(3), move || {
-                            if let Some(app_h) = ah_hide.upgrade() {
-                                app_h.set_task_status_visible(false);
-                            }
-                        });
-                    }
-                });
-            }
-            Ok(false) => {
-                info!("Auto-start task already exists and is up to date.");
-            }
-            Err(e) => {
-                error!("Failed to register auto-start task: {}", e);
-                let err_msg = if e.contains("InvalidOperation") || e.contains("denied") {
-                    "Operation denied (UAC)".to_string()
-                } else {
-                    format!("Failed to schedule: {}", e)
-                };
-                // Show a toast error message
-                let ah_toast = ah.clone();
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(app) = ah_toast.upgrade() {
-                        app.set_task_status_text(err_msg.into());
-                        app.set_task_status_visible(true);
-
-                        let ah_hide = ah_toast.clone();
-                        slint::Timer::single_shot(std::time::Duration::from_secs(3), move || {
-                            if let Some(app_h) = ah_hide.upgrade() {
-                                app_h.set_task_status_visible(false);
-                            }
-                        });
-                    }
-                });
-            }
-        }
-    }
-
-
     refresh_distros_ui(ah, as_ptr).await;
+}
+
+async fn state_legacy_login(state: &Arc<Mutex<AppState>>, name: &str) -> bool {
+    state.lock().await.config_manager.get_instance_config(name).auto_startup
 }

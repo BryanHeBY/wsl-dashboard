@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: GPL-3.0-only
+param(
+    [Parameter(Mandatory)][string]$Cli,
+    [Parameter(Mandatory)][string]$Gui
+)
+
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    throw 'Run this WSL lifecycle smoke test on a disposable GitHub-hosted runner.'
+}
+
+$cliPath = (Resolve-Path -LiteralPath $Cli).Path
+$guiPath = (Resolve-Path -LiteralPath $Gui).Path
+$root = Join-Path $env:RUNNER_TEMP "pilot-wsl-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+$distro = "PilotSmoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+$null = New-Item -Path $root -ItemType Directory
+$tar = Join-Path $root 'ubuntu-base.tar.gz'
+$distroRoot = Join-Path $root 'distro'
+$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$taskName = "WSL Pilot ($sid)"
+$settingsRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.wsldashboard'
+$journalRoot = Join-Path $env:LOCALAPPDATA 'WSL Pilot/intent'
+$guiProcess = $null
+$manual = $null
+$imported = $false
+
+function Read-PilotStatus {
+    $reply = & $cliPath status $distro --json
+    if ($LASTEXITCODE -ne 0) { return $null }
+    ($reply | ConvertFrom-Json).status
+}
+
+function Wait-For([string]$description, [scriptblock]$check) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(75)
+    do {
+        $matched = & $check
+        if ($matched) { return }
+        Start-Sleep -Milliseconds 500
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw "Timed out waiting for $description"
+}
+
+function Find-GuiLabel([string]$label) {
+    $guiProcess.Refresh()
+    $handle = $guiProcess.MainWindowHandle
+    if ($handle -eq [IntPtr]::Zero) { return $false }
+    $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+    if (-not $window) { return $false }
+    $cardName = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, $distro
+    )
+    $card = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $cardName)
+    if (-not $card) { return $false }
+    $labelName = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, $label
+    )
+    [bool]$card.FindFirst([Windows.Automation.TreeScope]::Descendants, $labelName)
+}
+
+if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
+    (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue)) {
+    throw 'An existing Pilot profile or login task would invalidate the smoke test.'
+}
+
+try {
+    Invoke-WebRequest -Uri 'https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-amd64.tar.gz' -OutFile $tar
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $tar).Hash -ne 'c1e67ef7b17a6300e136118bd1dc04725009cb376c1aad10abcf8cd453628d58') {
+        throw 'Ubuntu Base digest mismatch.'
+    }
+    $null = New-Item -ItemType Directory -Path $distroRoot
+    & wsl.exe --import $distro $distroRoot $tar --version 1
+    if ($LASTEXITCODE -ne 0) { throw 'WSL import failed.' }
+    $imported = $true
+
+    $manual = Start-Process -FilePath wsl.exe -ArgumentList "--distribution $distro --exec sleep 300" -WindowStyle Hidden -PassThru
+    Wait-For 'manual WSL start with read-only status' {
+        $status = Read-PilotStatus
+        $status.actual -eq 'running' -and !$status.background_running -and $status.keepalive -eq 'background-not-running'
+    }
+    if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
+        (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue)) {
+        throw 'Read-only status created settings or a task.'
+    }
+
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $guiProcess = Start-Process -FilePath $guiPath -PassThru
+    Wait-For 'the GUI to bring up the shared background without changing WSL state' {
+        $status = Read-PilotStatus
+        $status.actual -eq 'running' -and $status.background_running -and $status.keepalive -eq 'disabled'
+    }
+    if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+        throw 'Opening the GUI registered the background login task.'
+    }
+    Wait-For 'the running distribution in the GUI' { (Find-GuiLabel 'Running') -and (Find-GuiLabel 'Off') }
+
+    & $cliPath keepalive $distro enable --json
+    if ($LASTEXITCODE -ne 0) { throw 'Could not enable keepalive.' }
+    & $cliPath keepalive $distro enable --json
+    if ($LASTEXITCODE -ne 0) { throw 'Could not repeat keepalive enable.' }
+    Wait-For 'one active keepalive in Windows status and the GUI' {
+        $status = Read-PilotStatus
+        $status.actual -eq 'running' -and $status.keepalive -eq 'running' -and (Find-GuiLabel 'Active')
+    }
+    $keepalive = & wsl.exe --distribution $distro --exec pgrep -fx 'sleep infinity'
+    if ($LASTEXITCODE -ne 0 -or @($keepalive).Count -ne 1) { throw "Expected one owned Linux sleep: $keepalive" }
+
+    & $cliPath keepalive $distro disable --json
+    if ($LASTEXITCODE -ne 0) { throw 'Could not disable keepalive.' }
+    $status = Read-PilotStatus
+    $manual.Refresh()
+    if ($status.actual -ne 'running' -or $status.keepalive -ne 'disabled' -or $manual.HasExited) {
+        throw 'Disabling keepalive disrupted the existing WSL process.'
+    }
+    Wait-For 'the GUI to show keepalive off and the instance still running' { (Find-GuiLabel 'Off') -and (Find-GuiLabel 'Running') }
+    & wsl.exe --distribution $distro --exec pgrep -fx 'sleep infinity'
+    if ($LASTEXITCODE -ne 1) { throw 'The owned Linux sleep remained after keepalive was disabled.' }
+
+    & $cliPath keepalive $distro enable --json
+    if ($LASTEXITCODE -ne 0) { throw 'Could not re-enable keepalive.' }
+    Wait-For 'keepalive readiness before active stop' { (Read-PilotStatus).keepalive -eq 'running' }
+    & $cliPath stop $distro --json
+    if ($LASTEXITCODE -ne 0) { throw 'Could not stop disposable WSL.' }
+    Start-Sleep -Seconds 5
+    $status = Read-PilotStatus
+    if ($status.actual -ne 'stopped' -or $status.keepalive -ne 'waiting') {
+        throw 'Active stop was followed by an unwanted restart.'
+    }
+    Wait-For 'the stopped instance and waiting state in the GUI' {
+        (Find-GuiLabel 'Stopped') -and (Find-GuiLabel 'Waiting for the distribution to start')
+    }
+} finally {
+    if ($guiProcess -and !$guiProcess.HasExited) { Stop-Process -Id $guiProcess.Id }
+    Get-CimInstance Win32_Process -Filter "Name = 'wsl-pilot-gui.exe'" |
+        Where-Object { $_.ExecutablePath -eq $guiPath -and $_.CommandLine -match '/pilot-background(?:\s|$)' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
+    if ($imported) { & wsl.exe --unregister $distro }
+    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+}

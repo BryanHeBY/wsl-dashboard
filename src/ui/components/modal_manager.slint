@@ -17,7 +17,6 @@ import {
     VSCodeStartupDialog,
     WslConfigDialog,
     NetworkAddRuleDialog,
-    CompressDialog,
     WslCompatDialog,
     LanguageSelectDialog,
     PopupNoticeDialog,
@@ -147,7 +146,6 @@ export component ModalManager inherits Rectangle {
     in-out property <string> settings_distro_notes: "";
     in-out property <bool> settings_is_default: false;
     in-out property <bool> settings_lock_default: false;
-    in-out property <bool> settings_autostart: false;
     in-out property <string> settings_startup_script: "";
     in property <string> settings_startup_script_url: "";
     in property <string> settings_terminal_dir_error: "";
@@ -155,7 +153,6 @@ export component ModalManager inherits Rectangle {
     in property <string> settings_distro_notes_error: "";
     in property <string> settings_startup_script_error: "";
     in property <string> settings_default_error: "";
-    in property <bool> settings_is_task_exists: true;
     in-out property <bool> settings_terminal_proxy: true;
     in property <Information> information;
 
@@ -200,18 +197,6 @@ export component ModalManager inherits Rectangle {
 
     // Compress properties
     in property <string> compress_target_name: "";
-    in property <string> compress_vhdx_size: "---";
-    in property <string> compress_free_space: "---";
-    in property <bool> compress_space_sufficient: false;
-    in property <string> compress_backup_path: "";
-    in property <string> compress_script_url: "";
-    in property <string> compress_source_url: "";
-    in property <bool> compress_is_wsl2: true;
-    in property <bool> compress_is_sparse: false;
-    in-out property <bool> compress_enable_sparse: false;
-    in-out property <bool> compress_cleanup: true;
-    in-out property <bool> compress_backup: true;
-    in-out property <bool> compress_smart: false;
 
     // Callbacks
     callback confirm_delete();
@@ -247,7 +232,7 @@ export component ModalManager inherits Rectangle {
     callback close_information();
     callback confirm_scheduler_repair();
     callback cancel_scheduler_repair();
-    callback confirm_settings(string, string, string, string, bool, bool, string, bool);
+    callback confirm_settings(string, string, string, string, bool, string, bool);
     callback close_settings();
     callback close_rootfs_help();
     callback close_vscode_startup();
@@ -258,7 +243,7 @@ export component ModalManager inherits Rectangle {
     callback open_url(string);
     callback add_network_rule(string, string, string, string, bool, string);
     callback check_proxy_connection(string);
-    callback confirm_compress(string, bool, bool, bool, bool, string);
+    callback confirm_compress(string);
     callback cancel_compress();
     callback confirm_stop_wsl();
     callback cancel_stop_wsl();
@@ -578,7 +563,6 @@ export component ModalManager inherits Rectangle {
         distro_notes <=> settings_distro_notes;
         is_default <=> settings_is_default;
         lock_default: settings_lock_default;
-        autostart <=> settings_autostart;
         startup_script <=> settings_startup_script;
         startup_script_url: settings_startup_script_url;
         terminal_dir_error: settings_terminal_dir_error;
@@ -586,13 +570,12 @@ export component ModalManager inherits Rectangle {
         distro_notes_error: settings_distro_notes_error;
         startup_script_error: settings_startup_script_error;
         default_error: settings_default_error;
-        is_task_exists: settings_is_task_exists;
         terminal_proxy <=> settings_terminal_proxy;
         open-url(url) => {
             root.open_url(url);
         }
         save => {
-            root.confirm_settings(root.settings_target_name, root.settings_terminal_dir, root.settings_vscode_dir, root.settings_distro_notes, root.settings_is_default, root.settings_autostart, root.settings_startup_script, root.settings_terminal_proxy);
+            root.confirm_settings(root.settings_target_name, root.settings_terminal_dir, root.settings_vscode_dir, root.settings_distro_notes, root.settings_is_default, root.settings_startup_script, root.settings_terminal_proxy);
         }
         close => {
             root.close_settings();
@@ -705,31 +688,13 @@ export component ModalManager inherits Rectangle {
         }
     }
 
-    if (show_compress): CompressDialog {
+    if (show_compress): ConfirmationDialog {
         width: 100%;
         height: 100%;
-        distro_name: root.compress_target_name;
-        vhdx_size: root.compress_vhdx_size;
-        free_space: root.compress_free_space;
-        space_sufficient: root.compress_space_sufficient;
-        backup_path: root.compress_backup_path;
-        script_url: root.compress_script_url;
-        source_url: root.compress_source_url;
-        cleanup <=> root.compress_cleanup;
-        backup <=> root.compress_backup;
-        is_wsl2: root.compress_is_wsl2;
-        is_sparse: root.compress_is_sparse;
-        enable_sparse <=> root.compress_enable_sparse;
-        smart_compress <=> root.compress_smart;
-        open_url(url) => {
-            root.open_url(url);
-        }
-        confirm(n, c, b, s, sc, u) => {
-            root.confirm_compress(n, c, b, s, sc, u);
-        }
-        cancel => {
-            root.cancel_compress();
-        }
+        title_text: AppI18n.t("dialog.compress_title", [AppI18n.version]);
+        message: AppI18n.t("dialog.compress_offline", [AppI18n.version, root.compress_target_name]);
+        confirm => { root.confirm_compress(root.compress_target_name); }
+        cancel => { root.cancel_compress(); }
     }
 
     if (show_language_dialog): LanguageSelectDialog {

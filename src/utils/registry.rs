@@ -209,17 +209,6 @@ pub fn read_reg_string_ext(root: HKEY, subkey: &str, value_name: &str) -> Option
     }
 }
 
-pub fn is_default_distro(name: &str) -> bool {
-    let subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Lxss";
-    if let Some(default_guid) = read_reg_string_ext(HKEY_CURRENT_USER, subkey, "DefaultDistribution") {
-        let distro_subkey = format!("{}\\{}", subkey, default_guid);
-        if let Some(distro_name) = read_reg_string_ext(HKEY_CURRENT_USER, &distro_subkey, "DistributionName") {
-            return distro_name == name;
-        }
-    }
-    false
-}
-
 fn encode_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }

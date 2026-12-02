@@ -11,19 +11,34 @@ use crate::config::ConfigManager;
 
 
 
-pub async fn start_distro(executor: &WslCommandExecutor, distro_name: &str) -> WslCommandResult<String> {
-    // Delegate to the shared keep-alive entry so manual start and auto-start use
-    // the same command shape (`-u root`, optional init script, early-exit check).
-    super::keepalive::start(executor, distro_name).await
+use wsl_pilot::pilot::{client, protocol::Operation};
+
+pub async fn start_distro(_: &WslCommandExecutor, distro_name: &str) -> WslCommandResult<String> {
+    lifecycle_request(distro_name, Operation::Start).await
 }
 
-pub async fn stop_distro(executor: &WslCommandExecutor, distro_name: &str) -> WslCommandResult<String> {
-    super::keepalive::forget(distro_name);
-    executor.execute_command(&["--terminate", distro_name]).await
+pub async fn stop_distro(_: &WslCommandExecutor, distro_name: &str) -> WslCommandResult<String> {
+    lifecycle_request(distro_name, Operation::Stop).await
+}
+
+async fn lifecycle_request(name: &str, operation: Operation) -> WslCommandResult<String> {
+    match client::request(name, operation).await.and_then(client::status) {
+        Ok(_) => WslCommandResult::success(String::new(), None),
+        Err(error) => WslCommandResult::error(String::new(), error.to_string()),
+    }
 }
 
 pub async fn shutdown_wsl(executor: &WslCommandExecutor) -> WslCommandResult<String> {
-    super::keepalive::clear_all();
+    let inventory = executor.list_distros().await;
+    if !inventory.success {
+        return WslCommandResult::error(inventory.output, inventory.error.unwrap_or_default());
+    }
+    for distro in inventory.data.unwrap_or_default() {
+        let result = stop_distro(executor, &distro.name).await;
+        if !result.success {
+            return result;
+        }
+    }
     executor.execute_command(&["--shutdown"]).await
 }
 
@@ -97,10 +112,10 @@ pub async fn delete_distro(executor: &WslCommandExecutor, config_manager: &Confi
         trace!("Distribution '{}' not found in registry, skipping WSL terminate/unregister.", distro_name);
     } else {
         // Pre-termination to prevent unregister hangs
-        trace!("Terminating '{}' before unregistration to avoid hangs (10s timeout)...", distro_name);
+        trace!("Terminating '{}' before unregistration...", distro_name);
         let _ = tokio::time::timeout(
             Duration::from_secs(10),
-            executor.execute_command(&["--terminate", distro_name])
+            executor.stop_distro(distro_name)
         ).await;
 
         // Perform wsl --unregister with specific timeout to avoid permanent hanging

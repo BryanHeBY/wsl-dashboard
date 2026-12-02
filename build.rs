@@ -79,7 +79,7 @@ fn main() {
 
             let icon_rc_path = Path::new("assets/logo/icon.rc");
             let file_description = format!("{} - Management Tool for WSL", constants::APP_NAME);
-            let original_filename = format!("{}.exe", constants::APP_ID);
+            let original_filename = "wsl-pilot-gui.exe";
 
             std::fs::write(
                 icon_rc_path,
@@ -221,4 +221,3 @@ fn flatten_keys(prefix: &str, value: &Value, keys: &mut HashSet<String>) {
         }
     }
 }
-

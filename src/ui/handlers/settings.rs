@@ -484,7 +484,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             };
             
             // Execute wsl --shutdown
-            let result = executor.execute_command(&["--shutdown"]).await;
+            let result = executor.shutdown_wsl().await;
             
             if !result.success {
                 error!("Failed to shutdown WSL: {}", result.error.unwrap_or_default());

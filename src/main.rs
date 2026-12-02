@@ -31,15 +31,32 @@ async fn main() {
     // Check command line arguments
     let args: Vec<String> = std::env::args().collect();
 
-    // A scheduled login task uses the Windows-subsystem entry point so
-    // starting the shared controller does not open a console or a dashboard.
     #[cfg(windows)]
-    if args.get(1).is_some_and(|arg| arg == wsldashboard::pilot::login_task::DAEMON_ARGUMENT) {
-        if let Err(error) = wsldashboard::pilot::daemon::run().await {
-            eprintln!("WSL Pilot daemon: {error}");
-            std::process::exit(1);
+    match args.get(1).map(String::as_str) {
+        Some(wsl_pilot::pilot::client::BACKGROUND_ARGUMENT) => {
+            if let Err(error) = wsl_pilot::pilot::daemon::run().await {
+                eprintln!("WSL Pilot background: {error}");
+                std::process::exit(1);
+            }
+            return;
         }
-        return;
+        Some(wsl_pilot::pilot::login_task::DAEMON_ARGUMENT) => {
+            let login = tokio::spawn(wsl_pilot::pilot::client::notify_logon(false));
+            let result = wsl_pilot::pilot::daemon::run().await;
+            let sent = login.await.map_err(std::io::Error::other).and_then(|result| result);
+            if let Err(error) = sent {
+                eprintln!("WSL Pilot login: {error}");
+                std::process::exit(1);
+            }
+            if let Err(error) = result {
+                if error.kind() != std::io::ErrorKind::PermissionDenied {
+                    eprintln!("WSL Pilot background: {error}");
+                    std::process::exit(1);
+                }
+            }
+            return;
+        }
+        _ => {}
     }
 
     // 1. Handle immediate CLI commands (version/help) before any complex initialization
@@ -90,6 +107,13 @@ async fn async_main(args: Vec<String>) {
         Ok(ins) => ins,
         Err(_) => return,
     };
+
+    #[cfg(windows)]
+    tokio::spawn(async {
+        if let Err(error) = wsl_pilot::pilot::client::ensure_background().await {
+            tracing::warn!(%error, "WSL Pilot background unavailable");
+        }
+    });
 
     // 6. Start UI application
     app::runner::run_app(

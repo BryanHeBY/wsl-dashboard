@@ -1,7 +1,7 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="assets/logo/logo.png" width="128" height="128" alt="WSL Pilot logo" />
 </p>
 
 A modern, high-performance, lightweight, and low-memory WSL (Windows Subsystem for Linux) instance management dashboard. Built with Rust and Slint for a premium native experience.
@@ -107,7 +107,7 @@ English, Simplified Chinese, Traditional Chinese, Hindi, Spanish, French, Arabic
 - **Advanced Networking**: Seamless port forwarding management (with automatic firewall rule creation) and global HTTP proxy configuration for unified connectivity.
 - **USB Device Management**: Full integration with `usbipd-win` for effortless binding, attaching, and managing of local USB devices across your WSL instances directly from the dashboard UI.
 - **Configuration & Logs**: Manage the default install directory, log directory and level, UI language, dark mode, update-check frequency, autostart and close behavior, plus sidebar visibility, all from one Settings view.
-- **Distro Keep-Alive**: Start a distro with one click to keep it running instead of shutting down after ~60 seconds of idle; or enable "Start this distro when Windows starts" for always-on use.
+- **Distro Keepalive**: Pilot attaches one session to a running distro. An enabled distro that is stopped waits until it is started.
 - **Global Shortcuts**: Define global hotkeys to show/hide the main window or open a chosen distro's terminal instantly.
 
 
@@ -154,8 +154,8 @@ Ensure you have the Rust toolchain (Rust 1.92+ or newer) installed.
 1. Clone the repository:
 
    ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
+   git clone https://github.com/BryanHeBY/wsl-pilot.git
+   cd wsl-pilot
    ```
 
 2. Build and run:
@@ -176,7 +176,31 @@ Ensure you have the Rust toolchain (Rust 1.92+ or newer) installed.
 
 On Windows, `wsl-pilot-gui.exe` opens the dashboard and `wsl-pilot.exe` is the console
 client. The packaged `wsldashboard.exe` is a compatibility launcher for existing
-shortcuts and Windows login tasks; upgrading does not enable login startup.
+shortcuts and Windows login tasks. Existing instance login preferences continue to
+use their original scheduled trigger after upgrade.
+
+Each distro card shows Windows state, keepalive activity and the Windows login
+startup setting. Enabling login startup also enables keepalive that time. The
+switches are independent after that. Turning off keepalive releases Pilot's
+session. Pilot waits for the next start after you stop a distro.
+
+```powershell
+wsl-pilot status Arch --json
+wsl-pilot watch Arch
+wsl-pilot keepalive Arch enable
+wsl-pilot login-startup Arch status
+wsl-pilot start Arch
+wsl-pilot stop Arch
+```
+
+With the background process unavailable, `status` reads Windows and saved
+preferences without launching the daemon. `daemon login-task` manages the
+Windows task for the background process. Use `login-startup DISTRO enable`
+or `disable` to control an individual distro's login behavior.
+
+Disk compaction is available for stopped WSL 2 distributions. It compacts the
+registered VHDX offline and reclaims space already zeroed or discarded inside
+the guest.
 
 ## 📢 Official Community Groups
 

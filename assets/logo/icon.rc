@@ -3,8 +3,8 @@
 1 ICON "logo.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,14,0,0
- PRODUCTVERSION 0,14,0,0
+ FILEVERSION 0,14,1,0
+ PRODUCTVERSION 0,14,1,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -19,15 +19,15 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "WSL Dashboard"
-            VALUE "FileDescription", "WSL Dashboard - Management Tool for WSL"
-            VALUE "FileVersion", "0.14.0.0"
+            VALUE "CompanyName", "WSL Pilot"
+            VALUE "FileDescription", "WSL Pilot - Management Tool for WSL"
+            VALUE "FileVersion", "0.14.1.0"
             VALUE "InternalName", "wsldashboard"
             VALUE "LegalCopyright", "2026 WSL Dashboard. All rights reserved."
             VALUE "LegalTrademarks", "https://github.com/owu/wsl-dashboard"
-            VALUE "OriginalFilename", "wsldashboard.exe"
-            VALUE "ProductName", "WSL Dashboard"
-            VALUE "ProductVersion", "0.14.0.0"
+            VALUE "OriginalFilename", "wsl-pilot-gui.exe"
+            VALUE "ProductName", "WSL Pilot"
+            VALUE "ProductVersion", "0.14.1.0"
         END
     END
     BLOCK "VarFileInfo"

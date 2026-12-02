@@ -3,7 +3,7 @@
 
 // Application constants definition
 #[allow(dead_code)]
-pub const APP_NAME: &str = "WSL Dashboard";
+pub const APP_NAME: &str = "WSL Pilot";
 #[allow(dead_code)]
 pub const APP_ID: &str = "wsldashboard";
 #[allow(dead_code)]
@@ -54,4 +54,3 @@ pub const API1_URL: &str = "https://api1.wslui.com";
 // WSL distribution initialization script path
 #[allow(dead_code)]
 pub const WSL_INIT_SCRIPT: &str = "/etc/init.wsl-dashboard";
-

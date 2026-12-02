@@ -5,8 +5,20 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use tracing::info;
 use crate::{AppWindow, AppState, i18n};
+use wsl_pilot::pilot::{client, protocol::Operation};
 
 pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc<Mutex<AppState>>) {
+    let window = app_handle.clone();
+    let state = app_state.clone();
+    app.on_set_keepalive(move |name, enabled| {
+        set_preference(window.clone(), state.clone(), name.to_string(), Operation::Keepalive(enabled));
+    });
+    let window = app_handle.clone();
+    let state = app_state.clone();
+    app.on_set_login_startup(move |name, enabled| {
+        set_preference(window.clone(), state.clone(), name.to_string(), Operation::LoginStartup(enabled));
+    });
+
     // Start
     {
         let ah_outer = app_handle.clone();
@@ -102,11 +114,16 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     }
                 });
 
-                manager.stop_distro(&name).await;
+                let result = manager.stop_distro(&name).await;
+                let detail = result.error;
                 let ah_res = ah.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(app) = ah_res.upgrade() {
                         app.set_task_status_visible(false);
+                        if let Some(detail) = detail {
+                            app.set_current_message(detail.into());
+                            app.set_show_message_dialog(true);
+                        }
                     }
                 });
             });
@@ -226,5 +243,29 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
     // Delete confirmation log
     app.on_delete_clicked(move |name| {
         info!("Operation: Open delete confirmation - {}", name);
+    });
+}
+
+fn set_preference(
+    window: slint::Weak<AppWindow>,
+    state: Arc<Mutex<AppState>>,
+    distro: String,
+    operation: Operation,
+) {
+    tokio::spawn(async move {
+        let result = client::request(&distro, operation).await.and_then(client::status);
+        let ui = window.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(app) = ui.upgrade() {
+                let message = match result {
+                    Ok((_, true)) => i18n::t("distro.login_enabled_keepalive"),
+                    Ok((_, false)) => return,
+                    Err(error) => error.to_string(),
+                };
+                app.set_current_message(message.into());
+                app.set_show_message_dialog(true);
+            }
+        });
+        crate::ui::data::refresh_distros_ui(window, state).await;
     });
 }

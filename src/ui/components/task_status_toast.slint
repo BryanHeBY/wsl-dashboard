@@ -4,6 +4,7 @@
 import { Theme, AppI18n, LayoutConstants } from "../theme.slint";
 
 export component TaskStatusToast inherits Rectangle {
+    in property <bool> spinning: false;
     in property <string> text;
     in property <bool> is_shown: false;
     in property <length> max_container_width: 800px;
@@ -52,7 +53,8 @@ export component TaskStatusToast inherits Rectangle {
         if (!AppI18n.is-rtl): VerticalLayout {
             alignment: center;
             Text {
-                text: "\u{E995}"; // Volume/Speaker icon
+                text: root.spinning ? "\u{E895}" : "\u{E995}";
+                transform-rotation: root.spinning ? 360deg * mod(animation-tick(), 1s) / 1s : 0deg; // Volume/Speaker icon
                 font-family: Theme.icon_font;
                 font-size: 20px;
                 color: Theme.icon_color_info;
@@ -73,7 +75,8 @@ export component TaskStatusToast inherits Rectangle {
         if (AppI18n.is-rtl): VerticalLayout {
             alignment: center;
             Text {
-                text: "\u{E995}"; // Volume/Speaker icon
+                text: root.spinning ? "\u{E895}" : "\u{E995}";
+                transform-rotation: root.spinning ? 360deg * mod(animation-tick(), 1s) / 1s : 0deg; // Volume/Speaker icon
                 font-family: Theme.icon_font;
                 font-size: 20px;
                 color: Theme.icon_color_info;

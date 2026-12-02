@@ -22,6 +22,12 @@ on:
       - 'build/portable/build.ps1'
       - 'build/actions/github_release_prepare.ps1'
       - 'build/tests/pilot-package.ps1'
+      - 'build/tests/pilot-wsl.ps1'
+      - 'src/ui/**'
+      - 'src/wsl/**'
+      - 'src/app/**'
+      - 'assets/i18n/**'
+      - 'build.rs'
       - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
   pull_request:
@@ -38,6 +44,12 @@ on:
       - 'build/portable/build.ps1'
       - 'build/actions/github_release_prepare.ps1'
       - 'build/tests/pilot-package.ps1'
+      - 'build/tests/pilot-wsl.ps1'
+      - 'src/ui/**'
+      - 'src/wsl/**'
+      - 'src/app/**'
+      - 'assets/i18n/**'
+      - 'build.rs'
       - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
 
@@ -61,6 +73,13 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: rustc --version --verbose
+      - name: Check Pilot formatting
+        shell: pwsh
+        run: |
+          $pilot = (Get-ChildItem src/pilot -Filter '*.rs').FullName
+          rustfmt --edition 2024 --check --config skip_children=true src/pilot.rs src/bin/wsl-pilot.rs @pilot
+      - name: Lint
+        run: cargo clippy --locked --all-targets
       - name: Test actor, controller and Windows IPC
         run: cargo test --locked --lib --bin wsl-pilot
       - name: Link canonical executables and legacy launcher
@@ -101,18 +120,17 @@ jobs:
             $result = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -WindowStyle Hidden -Wait -PassThru
             if ($result.ExitCode -ne 0) { throw "Inno Setup install failed: $($result.ExitCode)" }
           }
+          $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Failed to read Cargo version' }
           if ($env:PILOT_SEALED_INSTALLER -eq 'true') {
-            $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
-            if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Failed to read Cargo version' }
             cargo build --locked --release --bins
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             .\build\setup\build.ps1 -Version $version
           } else {
             # Routine validation exercises layout without compiling a second profile.
-            $version = '0.0.1'
             New-Item -ItemType Directory -Path target/release -Force | Out-Null
             Copy-Item -LiteralPath target/debug/wsl-pilot-gui.exe,target/debug/wsl-pilot.exe,target/debug/wsldashboard.exe -Destination target/release
-            .\build\actions\github_release_prepare.ps1 -Version $version
+            .\build\setup\build.ps1 -Version $version
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "PILOT_PACKAGE_VERSION=$version" >> $env:GITHUB_ENV
@@ -138,7 +156,10 @@ jobs:
           } finally {
             Pop-Location
           }
-          .\build\tests\pilot-package.ps1 -Version $env:PILOT_PACKAGE_VERSION -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe') -InstallerOnly:($env:PILOT_SEALED_INSTALLER -eq 'true')
+          .\build\tests\pilot-package.ps1 -Version $env:PILOT_PACKAGE_VERSION -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe') -InstallerOnly
+      - name: Verify disposable WSL with both GUI and CLI
+        shell: powershell
+        run: .\build\tests\pilot-wsl.ps1 -Cli .\target\debug\wsl-pilot.exe -Gui .\target\debug\wsl-pilot-gui.exe
       - name: Seal the verified installer for the requested recipient
         if: github.event_name == 'workflow_dispatch' && inputs.installer_recipient != ''
         shell: pwsh

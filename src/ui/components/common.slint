@@ -187,6 +187,7 @@ export component ActionIcon inherits Rectangle {
     in property <string> icon;
     in property <string> icon_type: "action";
     in property <bool> active: false;
+    in property <bool> action_enabled: true;
     in property <image> icon_image;
     in property <bool> is_font_icon: true;
     in property <bool> show_shield: false;
@@ -254,7 +255,8 @@ export component ActionIcon inherits Rectangle {
         text: icon;
         font-size: root.icon_size;
         font-family: Theme.icon_font;
-        color: root.icon_color;
+        color: root.action_enabled ? root.icon_color : Theme.text_secondary;
+        opacity: root.action_enabled ? 1 : 0.45;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -285,8 +287,9 @@ export component ActionIcon inherits Rectangle {
         }
     }
     touch := TouchArea {
+        mouse-cursor: root.action_enabled ? pointer : default;
         clicked => {
-            root.clicked();
+            if (root.action_enabled) { root.clicked(); }
         }
     }
 }

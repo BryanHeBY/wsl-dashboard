@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "首页"
@@ -324,6 +324,7 @@ update_latest = "当前已是最新版本"
 update_timeout = "网络超时，请稍后重试"
 update_failed = "检查更新失败：{0}"
 compress_title = "压缩 VHDX"
+compress_offline = "压缩 {0} 的 VHDX。Windows 确认实例已停止后才会执行。"
 compress_risk_desc_1 = "压缩操作涉及发行版导出 (Export) 与重新导入 (Import) 等底层操作。"
 compress_risk_desc_2 = "虽经安全校验，但在物理磁盘操作期间遭遇断电等异常场景，仍可能存在数据丢失风险。"
 compress_backup = "压缩前备份为 TAR 镜像 (推荐)"
@@ -472,6 +473,18 @@ store = "微软商店 (Microsoft Store)"
 mirrors = "在线发行版 (镜像源) 推荐"
 
 [distro]
+keepalive = "保活"
+keepalive_off = "已关闭"
+keepalive_waiting = "等待实例启动"
+keepalive_starting = "正在接管"
+keepalive_running = "保活中"
+keepalive_retrying = "等待重试"
+background_not_running = "后台未运行"
+login_startup = "登录时启动"
+login_enabled_keepalive = "已同时开启保活。之后可单独修改任一设置。"
+compress_requires_stopped = "请先停止实例，再压缩磁盘"
+compress_requires_wsl2 = "只有 WSL 2 实例可以压缩磁盘"
+compacting = "正在压缩磁盘"
 start = "启动"
 stop = "停止"
 restart = "重启"
@@ -583,6 +596,8 @@ distro_start_failed = "启动发行版 '{0}' 失败：{1}"
 system_busy = "系统正在处理另一个繁重任务（导出、移动、克隆、删除或安装）。请稍后再试。"
 
 [task]
+compacting = "正在压缩 {0} 的磁盘…"
+compacted = "已压缩 {0} 的磁盘。"
 compress_starting = "正在压缩 \"{0}\"... (步骤 1/5: 正在准备)"
 compress_cleaning = "正在压缩 \"{0}\"... (步骤 2/5: 正在清理内部空间)"
 compress_fstrim = "正在压缩 \"{0}\"... (步骤 3/5: 正在优化文件系统)"

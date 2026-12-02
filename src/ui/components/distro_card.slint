@@ -10,7 +10,7 @@ component DistroInfo inherits VerticalLayout {
     in property <bool> is-rtl;
     spacing: 0px;
     alignment: center; // Vertically center
-    
+
     Text {
         text: distro.name;
         font-size: 14px * LayoutConstants.font-scale;
@@ -21,7 +21,7 @@ component DistroInfo inherits VerticalLayout {
         horizontal-alignment: is-rtl ? right : left;
     }
 
-    // Status line with optional Boot badge
+    // Windows instance state
     HorizontalLayout {
         spacing: 4px;
         alignment: is-rtl ? end : start;
@@ -31,13 +31,6 @@ component DistroInfo inherits VerticalLayout {
             font-family: Theme.default_font;
             color: Theme.text_secondary;
             horizontal-alignment: is-rtl ? right : left;
-        }
-        if (distro.boot_run): Text {
-            text: "Boot";
-            font-size: 11px;
-            font-family: Theme.default_font;
-            color: Theme.accent;
-            vertical-alignment: center;
         }
         if (distro.notes != ""): Text {
             text: "(" + distro.notes + ")";
@@ -57,11 +50,11 @@ component DistroBadge inherits VerticalLayout {
     in property <Distro> distro;
     width: 32px;
     alignment: center; // Vertically center
-    
+
     Rectangle {
         width: 32px;
         height: 32px;
-        
+
         // Prefer displaying the icon (has_icon becomes true after successful backend detection)
         Image {
             visible: distro.has_icon;
@@ -122,6 +115,7 @@ component StartStopButton inherits VerticalLayout {
     alignment: center; // Vertically center
 
     ActionIcon {
+        action_enabled: !distro.pilot_busy;
         icon: (distro.status == "Running") ? "\u{E769}" : "\u{E768}";
         icon_type: (distro.status == "Running") ? "danger" : "success";
         is_font_icon: true;
@@ -139,15 +133,16 @@ component StartStopButton inherits VerticalLayout {
 // Quick action icon group (terminal, etc.)
 component QuickActionIcons inherits VerticalLayout {
     in property <bool> expanded;
+    in property <bool> actions_enabled: true;
     callback terminal();
     callback vscode();
     callback folder();
     callback expand();
     alignment: center; // Vertically center (core)
-    
+
     HorizontalLayout {
         spacing: 12px;
-        
+
         // In RTL, the collapse icon is at the front (visually leftmost)
         if (AppI18n.is-rtl): ActionIcon {
             icon: expanded ? "\u{E70E}" : "\u{E70D}";
@@ -162,6 +157,7 @@ component QuickActionIcons inherits VerticalLayout {
             icon: "\u{E756}";
             icon_type: "lime";
             is_font_icon: true;
+            action_enabled: root.actions_enabled;
             tooltip: AppI18n.t("distro.terminal", [AppI18n.version]);
             clicked => {
                 root.terminal();
@@ -172,6 +168,7 @@ component QuickActionIcons inherits VerticalLayout {
             icon: "\u{E70B}";
             icon_type: "cobalt";
             is_font_icon: true;
+            action_enabled: root.actions_enabled;
             tooltip: AppI18n.t("distro.vscode", [AppI18n.version]);
             clicked => {
                 root.vscode();
@@ -182,6 +179,7 @@ component QuickActionIcons inherits VerticalLayout {
             icon: "\u{E8B7}";
             icon_type: "orange";
             is_font_icon: true;
+            action_enabled: root.actions_enabled;
             tooltip: AppI18n.t("distro.explorer", [AppI18n.version]);
             clicked => {
                 root.folder();
@@ -203,6 +201,7 @@ component QuickActionIcons inherits VerticalLayout {
 
 // Expanded action icon group
 component ExpandedActionIcons inherits VerticalLayout {
+    in property <Distro> distro;
     callback information();
     callback restart();
     callback compress();
@@ -213,7 +212,7 @@ component ExpandedActionIcons inherits VerticalLayout {
     callback settings();
     callback configs();
     alignment: center; // Vertically center (core)
-    
+
     HorizontalLayout {
         spacing: 16px;
         ActionIcon {
@@ -231,6 +230,7 @@ component ExpandedActionIcons inherits VerticalLayout {
             icon: "\u{E777}";
             icon_type: "warning";
             is_font_icon: true;
+            action_enabled: !root.distro.pilot_busy;
             tooltip: AppI18n.t("distro.restart", [AppI18n.version]);
             clicked => {
                 root.restart();
@@ -242,7 +242,8 @@ component ExpandedActionIcons inherits VerticalLayout {
             icon_type: "fuchsia";
             icon_size: 18px;
             is_font_icon: true;
-            tooltip: AppI18n.t("distro.compress", [AppI18n.version]);
+            action_enabled: root.distro.status == "Stopped" && root.distro.version == "2" && !root.distro.pilot_busy;
+            tooltip: AppI18n.t(root.distro.compacting ? "distro.compacting" : root.distro.status != "Stopped" ? "distro.compress_requires_stopped" : root.distro.version != "2" ? "distro.compress_requires_wsl2" : "distro.compress", [AppI18n.version]);
             clicked => {
                 root.compress();
             }
@@ -311,8 +312,81 @@ component ExpandedActionIcons inherits VerticalLayout {
     }
 }
 
+component PreferenceSwitch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    in property <string> detail;
+    callback clicked();
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-checkable: true;
+    accessible-action-default => { root.clicked(); }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            keyboard.focus();
+            root.clicked();
+        }
+    }
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 7px;
+        alignment: start;
+
+        Rectangle {
+            width: 30px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: (root.checked || keyboard.has-focus) ? Theme.accent : Theme.text_secondary;
+            background: root.checked ? Theme.accent : Theme.card_bg;
+
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                x: root.checked ? parent.width - self.width - 3px : 3px;
+                y: 3px;
+                border-radius: 5px;
+                background: root.checked ? white : Theme.text_secondary;
+            }
+        }
+
+        Text {
+            text: root.label;
+            color: Theme.text_primary;
+            font-family: Theme.default_font;
+            font-size: 12px * LayoutConstants.font-scale;
+            vertical-alignment: center;
+        }
+
+        if root.detail != "": Text {
+            text: root.detail;
+            color: Theme.text_secondary;
+            font-family: Theme.default_font;
+            font-size: 11px * LayoutConstants.font-scale;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
 export component DistroCard inherits Rectangle {
     in property <Distro> distro;
+    accessible-role: groupbox;
+    accessible-label: root.distro.name;
     in property <bool> expanded: false;
     in property <bool> sole_distro: false;
     in property <int> card_index: -1;
@@ -332,7 +406,10 @@ export component DistroCard inherits Rectangle {
     callback configs_clicked;
     callback compress_clicked;
     callback expand_clicked;
-    height: expanded ? 96px : 48px;
+    callback keepalive_clicked(bool);
+    callback login_startup_clicked(bool);
+    private property <bool> wrap_preferences: root.width < 450px * LayoutConstants.font-scale;
+    height: 48px + (wrap_preferences ? 62px : 36px) + (expanded ? 48px : 0px);
     background: (distro.is_default && !sole_distro) ? (Theme.dark_mode ? #2b3c4e : #e6f4ff98) : Theme.card_bg;
     border-radius: 6px;
     border-width: 1px;
@@ -344,7 +421,7 @@ export component DistroCard inherits Rectangle {
     }
     VerticalLayout {
         padding: 0px;
-        
+
         // Main row: Revert to physical spring layout, avoid top-level centering
         Rectangle {
             height: 48px;
@@ -382,6 +459,7 @@ export component DistroCard inherits Rectangle {
                 // --- RTL branch: Icons on left, text on right ---
                 if (AppI18n.is-rtl): QuickActionIcons {
                     expanded: root.expanded;
+                    actions_enabled: !root.distro.pilot_busy;
                     terminal => {
                         root.terminal_clicked();
                     }
@@ -400,30 +478,38 @@ export component DistroCard inherits Rectangle {
                 } // Middle spring
                 if (AppI18n.is-rtl): HorizontalLayout {
                     spacing: 8px;
+                    StartStopButton {
+                        distro: root.distro;
+                        start => {
+                            root.start_clicked();
+                        }
+                        stop => {
+                            root.stop_clicked();
+                        }
+                    }
                     DistroInfo {
                         distro: root.distro;
                         is-rtl: true;
                     }
- 
+
                     DistroBadge {
                         distro: root.distro;
                     }
- 
-                    StartStopButton {
-                        distro: root.distro;
-                        start => {
-                            root.start_clicked();
-                        }
-                        stop => {
-                            root.stop_clicked();
-                        }
-                    }
+
                 }
- 
+
                 // --- LTR branch: Text on left, icons on right ---
                 if (!AppI18n.is-rtl): HorizontalLayout {
                     spacing: 8px;
                     padding-left: 4px;
+                    DistroBadge {
+                        distro: root.distro;
+                    }
+
+                    DistroInfo {
+                        distro: root.distro;
+                        is-rtl: false;
+                    }
                     StartStopButton {
                         distro: root.distro;
                         start => {
@@ -433,21 +519,14 @@ export component DistroCard inherits Rectangle {
                             root.stop_clicked();
                         }
                     }
- 
-                    DistroBadge {
-                        distro: root.distro;
-                    }
- 
-                    DistroInfo {
-                        distro: root.distro;
-                        is-rtl: false;
-                    }
+
                 }
                 if (!AppI18n.is-rtl): Rectangle {
                     horizontal-stretch: 1;
                 } // Middle spring
                 if (!AppI18n.is-rtl): QuickActionIcons {
                     expanded: root.expanded;
+                    actions_enabled: !root.distro.pilot_busy;
                     terminal => {
                         root.terminal_clicked();
                     }
@@ -486,7 +565,42 @@ export component DistroCard inherits Rectangle {
                 }
             }
         }
- 
+
+        if (!root.wrap_preferences): HorizontalLayout {
+            height: 36px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 16px;
+            PreferenceSwitch {
+                checked: root.distro.keepalive_enabled;
+                label: AppI18n.t("distro.keepalive", [AppI18n.version]);
+                detail: root.distro.keepalive_label;
+                clicked => { root.keepalive_clicked(!self.checked); }
+            }
+            PreferenceSwitch {
+                checked: root.distro.login_startup;
+                label: AppI18n.t("distro.login_startup", [AppI18n.version]);
+                clicked => { root.login_startup_clicked(!self.checked); }
+            }
+        }
+
+        if (root.wrap_preferences): VerticalLayout {
+            height: 62px;
+            padding-left: 12px;
+            padding-right: 12px;
+            PreferenceSwitch {
+                checked: root.distro.keepalive_enabled;
+                label: AppI18n.t("distro.keepalive", [AppI18n.version]);
+                detail: root.distro.keepalive_label;
+                clicked => { root.keepalive_clicked(!self.checked); }
+            }
+            PreferenceSwitch {
+                checked: root.distro.login_startup;
+                label: AppI18n.t("distro.login_startup", [AppI18n.version]);
+                clicked => { root.login_startup_clicked(!self.checked); }
+            }
+        }
+
         // Expansion area
         Rectangle {
             opacity: root.expanded ? 1 : 0;
@@ -504,9 +618,10 @@ export component DistroCard inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 12px;
-                    
+
                     // RTL icons aligned to the visual left
                     if (AppI18n.is-rtl): ExpandedActionIcons {
+                        distro: root.distro;
                         information => {
                             root.information_clicked();
                         }
@@ -538,9 +653,10 @@ export component DistroCard inherits Rectangle {
                     Rectangle {
                         horizontal-stretch: 1;
                     }
-                    
+
                     // LTR icons aligned to the visual right
                     if (!AppI18n.is-rtl): ExpandedActionIcons {
+                        distro: root.distro;
                         information => {
                             root.information_clicked();
                         }
