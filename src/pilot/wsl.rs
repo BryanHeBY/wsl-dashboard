@@ -61,6 +61,17 @@ pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Observation {
     if !success {
         return Observation::Unknown;
     }
+    let Ok(decoded) = decode_list(stdout) else {
+        return Observation::Unknown;
+    };
+    if decoded.lines().any(|line| line.trim() == distro) {
+        Observation::Running
+    } else {
+        Observation::Stopped
+    }
+}
+
+fn decode_list(stdout: &[u8]) -> io::Result<String> {
     let decoded = if let Some(bytes) = stdout.strip_prefix(&[0xff, 0xfe]) {
         utf16le(bytes)
     } else if stdout.contains(&0) {
@@ -70,17 +81,29 @@ pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Observation {
             .ok()
             .map(|s| s.trim_start_matches('\u{feff}').to_owned())
     };
-    let Some(decoded) = decoded else {
-        return Observation::Unknown;
-    };
-    if decoded.contains('\0') {
-        return Observation::Unknown;
+    decoded
+        .filter(|text| !text.contains('\0'))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid WSL list output"))
+}
+
+pub async fn registered_names() -> io::Result<Vec<String>> {
+    let mut list = command()?;
+    list.args(["--list", "--quiet"]);
+    let mut list = tokio::process::Command::from(list);
+    list.kill_on_drop(true);
+    let output = tokio::time::timeout(std::time::Duration::from_secs(10), list.output())
+        .await
+        .map_err(io::Error::other)??;
+    if !output.status.success() {
+        return Err(io::Error::other("could not list WSL distributions"));
     }
-    if decoded.lines().any(|line| line.trim() == distro) {
-        Observation::Running
-    } else {
-        Observation::Stopped
-    }
+    let text = decode_list(&output.stdout)?;
+    Ok(text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect())
 }
 
 fn utf16le(bytes: &[u8]) -> Option<String> {
