@@ -130,3 +130,76 @@ mod tests {
         assert!(task_name("S-1-5<Admin>").is_err());
     }
 }
+
+use std::os::windows::process::CommandExt as _;
+use std::process::Stdio;
+use std::time::Duration;
+
+fn schtasks() -> io::Result<tokio::process::Command> {
+    let root = std::env::var_os("SystemRoot")
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "Windows SystemRoot is missing"))?;
+    let mut cmd =
+        std::process::Command::new(Path::new(&root).join("System32").join("schtasks.exe"));
+    cmd.creation_flags(0x0800_0000)
+        .stdin(Stdio::null())
+        .stderr(Stdio::piped())
+        .stdout(Stdio::piped());
+    let mut cmd = tokio::process::Command::from(cmd);
+    cmd.kill_on_drop(true);
+    Ok(cmd)
+}
+
+async fn run(mut command: tokio::process::Command) -> io::Result<std::process::Output> {
+    let result = tokio::time::timeout(Duration::from_secs(15), command.output())
+        .await
+        .map_err(io::Error::other)??;
+    if result.status.success() {
+        Ok(result)
+    } else {
+        Err(io::Error::other(format!(
+            "Task Scheduler command failed ({})",
+            result.status
+        )))
+    }
+}
+
+/// Explicitly register or replace only this Windows user's WSL Pilot task.
+/// No task is registered by daemon startup.
+pub async fn register(sid: &str, dashboard: &Path) -> io::Result<()> {
+    if !dashboard.metadata()?.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "dashboard executable is not a file",
+        ));
+    }
+    let name = task_name(sid)?;
+    let definition = xml(sid, dashboard)?;
+    let mut file = tempfile::NamedTempFile::new()?;
+    use std::io::Write as _;
+    file.write_all(definition.as_bytes())?;
+    file.flush()?;
+    // The command receives separate Windows arguments, never a shell string.
+    let mut cmd = schtasks()?;
+    cmd.args(["/Create", "/TN", &name, "/XML"])
+        .arg(file.path())
+        .arg("/F");
+    run(cmd).await.map(|_| ())
+}
+
+/// Disable future login startup without interrupting active WSL or the daemon.
+pub async fn disable(sid: &str) -> io::Result<()> {
+    let name = task_name(sid)?;
+    let mut cmd = schtasks()?;
+    cmd.args(["/Change", "/TN", &name, "/Disable"]);
+    run(cmd).await.map(|_| ())
+}
+
+pub async fn query(sid: &str) -> io::Result<String> {
+    let name = task_name(sid)?;
+    let mut cmd = schtasks()?;
+    cmd.args(["/Query", "/TN", &name, "/XML"]);
+    let result = run(cmd).await?;
+    // XML redirected by schtasks on Windows commonly arrives as UTF-16 LE;
+    // the same strict decoder handles the no-BOM variant without guessing.
+    super::wsl::decode_output(&result.stdout)
+}

@@ -51,6 +51,8 @@ async-trait = "0.1.92"
 native-tls = "0.2.18"
 md5 = "0.8.1"
 
+tempfile = "3.27.0"
+
 [features]
 dhat-heap = ["dhat"]
 
@@ -61,8 +63,6 @@ image = "0.25.10"
 toml = "1.2.3"
 ico = "0.6.0"
 
-[dev-dependencies]
-tempfile = "3.27.0"
 
 [profile.release]
 opt-level = "z"

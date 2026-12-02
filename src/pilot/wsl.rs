@@ -61,7 +61,7 @@ pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Observation {
     if !success {
         return Observation::Unknown;
     }
-    let Ok(decoded) = decode_list(stdout) else {
+    let Ok(decoded) = decode_output(stdout) else {
         return Observation::Unknown;
     };
     if decoded.lines().any(|line| line.trim() == distro) {
@@ -71,7 +71,7 @@ pub fn observation(success: bool, stdout: &[u8], distro: &str) -> Observation {
     }
 }
 
-fn decode_list(stdout: &[u8]) -> io::Result<String> {
+pub(super) fn decode_output(stdout: &[u8]) -> io::Result<String> {
     let decoded = if let Some(bytes) = stdout.strip_prefix(&[0xff, 0xfe]) {
         utf16le(bytes)
     } else if stdout.contains(&0) {
@@ -83,7 +83,7 @@ fn decode_list(stdout: &[u8]) -> io::Result<String> {
     };
     decoded
         .filter(|text| !text.contains('\0'))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid WSL list output"))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid Windows command output"))
 }
 
 pub async fn registered_names() -> io::Result<Vec<String>> {
@@ -97,7 +97,7 @@ pub async fn registered_names() -> io::Result<Vec<String>> {
     if !output.status.success() {
         return Err(io::Error::other("could not list WSL distributions"));
     }
-    let text = decode_list(&output.stdout)?;
+    let text = decode_output(&output.stdout)?;
     Ok(text
         .lines()
         .map(str::trim)

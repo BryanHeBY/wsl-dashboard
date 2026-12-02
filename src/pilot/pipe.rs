@@ -41,6 +41,10 @@ impl Endpoint {
         Ok(Self { sid, name })
     }
 
+    pub fn owner_sid(&self) -> &str {
+        &self.sid
+    }
+
     pub fn listen(&self, first: bool) -> io::Result<NamedPipeServer> {
         // No default Everyone/Anonymous read permissions, no inheritance.
         let sddl: Vec<u16> = format!("D:P(A;;GA;;;{})", self.sid)

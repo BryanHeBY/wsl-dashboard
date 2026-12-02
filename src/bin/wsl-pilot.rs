@@ -25,14 +25,13 @@ mod windows_cli {
     use std::{io, time::Duration};
     use tokio::time::timeout;
     use wsldashboard::pilot::{
-        daemon,
+        daemon, login_task,
         pipe::Endpoint,
         protocol::{self, Body, Operation, Request, Response},
     };
 
     const CLI_TIMEOUT: Duration = Duration::from_secs(15);
-    const HELP: &str =
-        "Usage: wsl-pilot {status|start|stop|watch} DISTRO [--json]\n       wsl-pilot daemon run";
+    const HELP: &str = "Usage: wsl-pilot {status|start|stop|watch} DISTRO [--json]\n       wsl-pilot daemon run\n       wsl-pilot autostart {status|enable|disable}";
 
     pub async fn run() -> io::Result<()> {
         let args: Vec<_> = std::env::args().skip(1).collect();
@@ -47,6 +46,22 @@ mod windows_cli {
                 Ok(())
             }
             ["daemon", "run"] => daemon::run().await,
+            ["autostart", action @ ("enable" | "disable" | "status")] => {
+                let endpoint = Endpoint::current_user()?;
+                match *action {
+                    "enable" => {
+                        let dashboard = std::env::current_exe()?.with_file_name("wsldashboard.exe");
+                        login_task::register(endpoint.owner_sid(), &dashboard).await?;
+                        println!("WSL Pilot will start at Windows login.");
+                    }
+                    "disable" => {
+                        login_task::disable(endpoint.owner_sid()).await?;
+                        println!("Login startup disabled. The current daemon was left running.");
+                    }
+                    _ => print!("{}", login_task::query(endpoint.owner_sid()).await?),
+                }
+                Ok(())
+            }
             [verb, distro] => request(verb, distro, false).await,
             [verb, distro, "--json"] => request(verb, distro, true).await,
             _ => Err(invalid()),

@@ -3,7 +3,7 @@ name: WSL Pilot Windows validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'test/pilot-*']
+    branches: [main]
     paths:
       - 'src/pilot/**'
       - 'src/pilot.rs'
@@ -51,3 +51,23 @@ jobs:
         run: |
           .\target\debug\wsl-pilot.exe --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify real Windows login task registration
+        shell: pwsh
+        run: |
+          $cli = '.\target\debug\wsl-pilot.exe'
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $taskName = "WSL Pilot ($sid)"
+          try {
+            & $cli autostart enable
+            if ($LASTEXITCODE -ne 0) { throw 'Pilot login task was not registered' }
+            [xml]$definition = & $cli autostart status
+            if ($LASTEXITCODE -ne 0) { throw 'Pilot login task could not be read' }
+            if ($definition.Task.Actions.Exec.Arguments -ne '/pilot-daemon') { throw 'Unexpected task action' }
+            if ($definition.Task.Principals.Principal.UserId -notin @($sid, [Security.Principal.WindowsIdentity]::GetCurrent().Name)) { throw 'Unexpected task user' }
+            & $cli autostart disable
+            if ($LASTEXITCODE -ne 0) { throw 'Pilot login task could not be disabled' }
+            $task = Get-ScheduledTask -TaskName $taskName
+            if ($task.State -ne 'Disabled') { throw "Unexpected task state: $($task.State)" }
+          } finally {
+            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+          }
