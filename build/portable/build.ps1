@@ -108,13 +108,16 @@ if (-not (Test-Path $releaseDir)) {
 # x64: default toolchain output (target/release)
 # arm64: cross-compiled output (target/aarch64-pc-windows-msvc/release)
 if ($Target) {
-    $sourcePath = "./target/$Target/release/wsldashboard.exe"
+    $sourcePath = "./target/$Target/release/wsl-pilot-gui.exe"
 } else {
-    $sourcePath = "./target/release/wsldashboard.exe"
+    $sourcePath = "./target/release/wsl-pilot-gui.exe"
 }
 $cliPath = Join-Path (Split-Path -Parent $sourcePath) "wsl-pilot.exe"
-if (-not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
-    throw "Release CLI was not built: $cliPath"
+$legacyPath = Join-Path (Split-Path -Parent $sourcePath) "wsldashboard.exe"
+foreach ($companion in @($cliPath, $legacyPath)) {
+    if (-not (Test-Path -LiteralPath $companion -PathType Leaf)) {
+        throw "Release companion was not built: $companion"
+    }
 }
 $destinationPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.exe"
 $zipPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.zip"
@@ -124,12 +127,12 @@ Write-Host "Packaging..." -ForegroundColor Yellow
 Copy-Item -Path $sourcePath -Destination $destinationPath -Force
 
 # Create .zip
-# Keep both executable names stable in the archive: the CLI locates
-# the daemon entry point through its sibling wsldashboard.exe.
+# Keep the canonical GUI and CLI names, plus the compatibility launcher.
+# The legacy launcher keeps previously configured executable paths working.
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force
 }
-Compress-Archive -LiteralPath @($sourcePath, $cliPath) -DestinationPath $zipPath -CompressionLevel Optimal
+Compress-Archive -LiteralPath @($sourcePath, $cliPath, $legacyPath) -DestinationPath $zipPath -CompressionLevel Optimal
 
 Pop-Location
 

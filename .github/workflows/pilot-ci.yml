@@ -7,9 +7,10 @@ on:
     paths:
       - 'src/pilot/**'
       - 'src/pilot.rs'
-      - 'src/bin/wsl-pilot.rs'
+      - 'src/bin/**'
       - 'src/lib.rs'
       - 'src/main.rs'
+      - 'src/app/cli.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'build/setup/**'
@@ -21,9 +22,10 @@ on:
     paths:
       - 'src/pilot/**'
       - 'src/pilot.rs'
-      - 'src/bin/wsl-pilot.rs'
+      - 'src/bin/**'
       - 'src/lib.rs'
       - 'src/main.rs'
+      - 'src/app/cli.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'build/setup/**'
@@ -53,7 +55,7 @@ jobs:
         run: rustc --version --verbose
       - name: Test actor, controller and Windows IPC
         run: cargo test --locked --lib --bin wsl-pilot
-      - name: Link both Windows executables
+      - name: Link canonical executables and legacy launcher
         run: cargo build --locked --bins
       - name: Console entry point smoke test
         run: |
@@ -71,6 +73,8 @@ jobs:
             [xml]$definition = & $cli autostart status
             if ($LASTEXITCODE -ne 0) { throw 'Pilot login task could not be read' }
             if ($definition.Task.Actions.Exec.Arguments -ne '/pilot-daemon') { throw 'Unexpected task action' }
+            $gui = (Resolve-Path -LiteralPath '.\target\debug\wsl-pilot-gui.exe').Path
+            if ($definition.Task.Actions.Exec.Command -ne $gui) { throw 'New tasks must target the canonical GUI' }
             if ($definition.Task.Principals.Principal.UserId -notin @($sid, [Security.Principal.WindowsIdentity]::GetCurrent().Name)) { throw 'Unexpected task user' }
             & $cli autostart disable
             if ($LASTEXITCODE -ne 0) { throw 'Pilot login task could not be disabled' }
@@ -79,7 +83,7 @@ jobs:
           } finally {
             Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
           }
-      - name: Verify both binaries in the Windows installer and ZIP
+      - name: Verify installer, ZIP, and old executable path
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -91,6 +95,28 @@ jobs:
           }
           # The native CI executables exercise package layout without building them twice.
           New-Item -ItemType Directory -Path target/release -Force | Out-Null
-          Copy-Item -LiteralPath target/debug/wsldashboard.exe,target/debug/wsl-pilot.exe -Destination target/release
-          .\build\actions\github_release_prepare.ps1 -Version '0.0.0'
-          .\build\tests\pilot-package.ps1 -Version '0.0.0'
+          Copy-Item -LiteralPath target/debug/wsl-pilot-gui.exe,target/debug/wsl-pilot.exe,target/debug/wsldashboard.exe -Destination target/release
+          .\build\actions\github_release_prepare.ps1 -Version '0.0.1'
+      - name: Check out the pre-rename installer baseline
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 2b72ae77706b93415ba78a5bdceb81227eef5827
+          path: prior-pilot
+          persist-credentials: false
+      - name: Verify real installer upgrade on the disposable runner
+        shell: pwsh
+        run: |
+          $env:CARGO_TARGET_DIR = Join-Path $PWD 'target'
+          Push-Location prior-pilot
+          try {
+            cargo build --locked --bins
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            New-Item -ItemType Directory -Path target/release -Force | Out-Null
+            # Reuse the compiled dependencies, but stage the genuine old GUI and CLI
+            # apart from the new package inputs.
+            Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'debug/wsldashboard.exe'),(Join-Path $env:CARGO_TARGET_DIR 'debug/wsl-pilot.exe') -Destination target/release
+            .\build\setup\build.ps1 -Version '0.0.0' -ErrorAction Stop
+          } finally {
+            Pop-Location
+          }
+          .\build\tests\pilot-package.ps1 -Version '0.0.1' -PreviousSetup (Join-Path $PWD 'prior-pilot/build/releases/WSLDashboard.0.0.0.Setup.x64.exe')

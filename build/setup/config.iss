@@ -18,7 +18,8 @@
 #endif
 #define AppPublisher "https://github.com/owu"
 #define AppURL "https://www.wslui.com"
-#define AppExeName "wsldashboard.exe"
+#define AppExeName "wsl-pilot-gui.exe"
+#define LegacyAppExeName "wsldashboard.exe"
 #define AppId "{{5CCAB770-FE6B-4A69-9486-74C5D24D3860}}"
 
 [Setup]
@@ -129,6 +130,8 @@ Name: "startmenuicon"; Description: "{cm:StartMenuIcon}"
 Name: "createscheduler"; Description: "{cm:CreateSchedulerTask}"; Check: IsAdminInstallMode
 
 [Files]
+; Keep the old path for existing shortcuts and login tasks without rewriting user state.
+Source: "{#ExeSourceDir}\{#LegacyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExeSourceDir}\wsl-pilot.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExeSourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 ; Add other non-embedded resources here if needed
@@ -529,11 +532,16 @@ begin
 end;
 
 // Check if the application is currently running
-function IsAppRunning(): Boolean;
+function IsImageRunning(ImageName: String): Boolean;
 var
   ResultCode: Integer;
 begin
-  Result := Exec('cmd.exe', '/c tasklist /FI "IMAGENAME eq {#AppExeName}" | find /I "{#AppExeName}"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  Result := Exec('cmd.exe', '/c tasklist /FI "IMAGENAME eq ' + ImageName + '" | find /I "' + ImageName + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function IsAppRunning(): Boolean;
+begin
+  Result := IsImageRunning('{#AppExeName}') or IsImageRunning('{#LegacyAppExeName}');
 end;
 
 // Terminate the running process (polling loop, wait up to MaxWaitMs milliseconds)
@@ -549,7 +557,7 @@ begin
   CheckIntervalMs := 250;  // Check every 250 milliseconds
 
   // /F = Force termination, /IM = Match by image name
-  if not Exec('cmd.exe', '/c taskkill /F /IM {#AppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  if not Exec('cmd.exe', '/c taskkill /F /IM {#LegacyAppExeName} /IM {#AppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Exit;
 
   // Poll to check if process has exited

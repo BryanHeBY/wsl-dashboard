@@ -174,6 +174,10 @@ Ensure you have the Rust toolchain (Rust 1.92+ or newer) installed.
      ```
 
 
+On Windows, `wsl-pilot-gui.exe` opens the dashboard and `wsl-pilot.exe` is the console
+client. The packaged `wsldashboard.exe` is a compatibility launcher for existing
+shortcuts and Windows login tasks; upgrading does not enable login startup.
+
 ## 📢 Official Community Groups
 
 Welcome to the official WSL UI community groups! Join our channels to discuss usage tips, report issues, get the latest updates, and connect with the developers and other users.

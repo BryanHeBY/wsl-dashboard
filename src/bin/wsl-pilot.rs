@@ -50,7 +50,7 @@ mod windows_cli {
                 let endpoint = Endpoint::current_user()?;
                 match *action {
                     "enable" => {
-                        let dashboard = std::env::current_exe()?.with_file_name("wsldashboard.exe");
+                        let dashboard = login_task::gui_executable(&std::env::current_exe()?);
                         login_task::register(endpoint.owner_sid(), &dashboard).await?;
                         println!("WSL Pilot will start at Windows login.");
                     }

@@ -5,6 +5,11 @@
 use std::{fmt::Write, io, path::Path};
 
 pub const DAEMON_ARGUMENT: &str = "/pilot-daemon";
+pub const GUI_EXECUTABLE: &str = "wsl-pilot-gui.exe";
+
+pub fn gui_executable(sibling: &Path) -> std::path::PathBuf {
+    sibling.with_file_name(GUI_EXECUTABLE)
+}
 
 /// Use the Windows SID, not the display name, for the task identity.
 pub fn task_name(sid: &str) -> io::Result<String> {
@@ -117,6 +122,15 @@ fn escape(text: &str) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cli_uses_the_canonical_gui_sibling() {
+        let cli = Path::new("installed").join("wsl-pilot.exe");
+        assert_eq!(
+            gui_executable(&cli),
+            Path::new("installed").join("wsl-pilot-gui.exe")
+        );
+    }
 
     #[test]
     fn task_starts_only_the_current_user_background_with_no_admin_or_battery_kill() -> io::Result<()>

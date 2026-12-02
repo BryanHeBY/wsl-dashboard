@@ -34,13 +34,13 @@ Write-Host "--- Starting Build Process for $APP_NAME v$VERSION ($Arch) ---" -For
 
 # 1. Check for release binary
 if ($Arch -eq "arm64") {
-    $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\aarch64-pc-windows-msvc\release\wsldashboard.exe"
+    $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\aarch64-pc-windows-msvc\release\wsl-pilot-gui.exe"
 } else {
-    $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\release\wsldashboard.exe"
+    $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\release\wsl-pilot-gui.exe"
 }
-foreach ($binary in @($EXE_PATH, (Join-Path (Split-Path -Parent $EXE_PATH) "wsl-pilot.exe"))) {
+foreach ($binary in @($EXE_PATH, (Join-Path (Split-Path -Parent $EXE_PATH) "wsl-pilot.exe"), (Join-Path (Split-Path -Parent $EXE_PATH) "wsldashboard.exe"))) {
     if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
-        throw "Release binary not found at $binary. Build both executables first."
+        throw "Release binary not found at $binary. Run cargo build --locked --release --bins first."
     }
 }
 

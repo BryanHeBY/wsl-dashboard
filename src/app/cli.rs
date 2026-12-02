@@ -17,7 +17,7 @@ pub fn handle_immediate_commands(args: &[String]) -> Option<i32> {
         crate::utils::system::attach_console();
         println!("");
         println!("WSL Dashboard v{} ({})", env!("CARGO_PKG_VERSION"), crate::app::PROJECT_WEBSITE);
-        println!("Usage: wsldashboard.exe [options]");
+        println!("Usage: wsl-pilot-gui.exe [options]");
         println!("");
         println!("Options:");
         println!("  /initialize   Initialize Task Scheduler tasks and helper scripts (Requires UAC)");

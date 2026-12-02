@@ -1,6 +1,6 @@
 [package]
 name = "wsldashboard"
-default-run = "wsldashboard"
+default-run = "wsl-pilot-gui"
 # version: 0.10.0-alpha.1 , 0.10.0-beta.1 , 0.10.0-rc.1
 version = "0.14.0"
 edition = "2024"
@@ -15,7 +15,7 @@ license = "GPL-3.0"
 expire = 0
 
 [[bin]]
-name = "wsldashboard"
+name = "wsl-pilot-gui"
 path = "src/main.rs"
 
 [dependencies]
