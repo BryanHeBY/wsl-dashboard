@@ -133,3 +133,57 @@ mod tests {
         assert_eq!(observation(true, &[0, 0], "Arch"), Observation::Unknown);
     }
 }
+
+#[derive(Clone)]
+pub struct Native {
+    distro: String,
+}
+
+impl Native {
+    /// Pass the canonical name from the current user's registered inventory.
+    pub fn new(distro: String) -> Self {
+        Self { distro }
+    }
+
+    async fn status(distro: &str) -> Observation {
+        let Ok(list) = list_running() else {
+            return Observation::Unknown;
+        };
+        let mut cmd = tokio::process::Command::from(list);
+        cmd.kill_on_drop(true);
+        match tokio::time::timeout(std::time::Duration::from_secs(5), cmd.output()).await {
+            Ok(Ok(result)) => observation(result.status.success(), &result.stdout, distro),
+            _ => Observation::Unknown,
+        }
+    }
+}
+
+impl super::actor::Backend for Native {
+    fn spawn_keepalive(&self) -> io::Result<super::actor::Work<()>> {
+        let mut cmd = tokio::process::Command::from(keepalive(&self.distro)?);
+        let mut child = cmd.kill_on_drop(true).spawn()?;
+        Ok(Box::pin(async move {
+            let _ = child.wait().await;
+        }))
+    }
+
+    fn observe(&self) -> super::actor::Work<Observation> {
+        let distro = self.distro.clone();
+        Box::pin(async move { Self::status(&distro).await })
+    }
+
+    fn terminate_and_observe(&self) -> super::actor::Work<Observation> {
+        let distro = self.distro.clone();
+        Box::pin(async move {
+            let Ok(terminate) = terminate(&distro) else {
+                return Observation::Unknown;
+            };
+            let mut cmd = tokio::process::Command::from(terminate);
+            cmd.kill_on_drop(true);
+            // A nonzero exit can also mean the distro already stopped; the
+            // final read is authoritative, not the localized error string.
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(10), cmd.output()).await;
+            Self::status(&distro).await
+        })
+    }
+}
