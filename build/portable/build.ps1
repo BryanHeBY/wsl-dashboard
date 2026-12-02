@@ -84,9 +84,9 @@ if ($Arch -eq "arm64") {
 
 Write-Host "Compiling..." -ForegroundColor Yellow
 if ($Target) {
-    cargo build --release --target $Target
+    cargo build --locked --release --bins --target $Target
 } else {
-    cargo build --release
+    cargo build --locked --release --bins
 }
 
 # Memory leak check
@@ -112,6 +112,10 @@ if ($Target) {
 } else {
     $sourcePath = "./target/release/wsldashboard.exe"
 }
+$cliPath = Join-Path (Split-Path -Parent $sourcePath) "wsl-pilot.exe"
+if (-not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
+    throw "Release CLI was not built: $cliPath"
+}
 $destinationPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.exe"
 $zipPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.zip"
 
@@ -120,12 +124,12 @@ Write-Host "Packaging..." -ForegroundColor Yellow
 Copy-Item -Path $sourcePath -Destination $destinationPath -Force
 
 # Create .zip
-# Archive the renamed copy, not the raw wsldashboard.exe, so the entry inside
-# the zip carries the versioned name (WSLDashboard.<ver>.Portable.<arch>.exe).
+# Keep both executable names stable in the archive: the CLI locates
+# the daemon entry point through its sibling wsldashboard.exe.
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force
 }
-Compress-Archive -Path $destinationPath -DestinationPath $zipPath -CompressionLevel Optimal
+Compress-Archive -LiteralPath @($sourcePath, $cliPath) -DestinationPath $zipPath -CompressionLevel Optimal
 
 Pop-Location
 

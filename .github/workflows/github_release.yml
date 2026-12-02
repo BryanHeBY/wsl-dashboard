@@ -50,7 +50,7 @@ jobs:
           }
 
       - name: Build Release
-        run: cargo build --release
+        run: cargo build --locked --release --bins
 
       - name: Build Release (arm64)
         shell: pwsh

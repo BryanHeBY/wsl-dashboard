@@ -129,6 +129,7 @@ Name: "startmenuicon"; Description: "{cm:StartMenuIcon}"
 Name: "createscheduler"; Description: "{cm:CreateSchedulerTask}"; Check: IsAdminInstallMode
 
 [Files]
+Source: "{#ExeSourceDir}\wsl-pilot.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExeSourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 ; Add other non-embedded resources here if needed
 ; Source: "assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs createallsubdirs

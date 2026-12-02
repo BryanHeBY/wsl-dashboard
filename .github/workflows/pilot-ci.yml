@@ -12,6 +12,10 @@ on:
       - 'src/main.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'build/setup/**'
+      - 'build/portable/build.ps1'
+      - 'build/actions/github_release_prepare.ps1'
+      - 'build/tests/pilot-package.ps1'
       - '.github/workflows/pilot-ci.yml'
   pull_request:
     paths:
@@ -22,6 +26,10 @@ on:
       - 'src/main.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'build/setup/**'
+      - 'build/portable/build.ps1'
+      - 'build/actions/github_release_prepare.ps1'
+      - 'build/tests/pilot-package.ps1'
       - '.github/workflows/pilot-ci.yml'
 
 permissions:
@@ -71,3 +79,18 @@ jobs:
           } finally {
             Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
           }
+      - name: Verify both binaries in the Windows installer and ZIP
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            $installer = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+            Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe' -OutFile $installer
+            $result = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "Inno Setup install failed: $($result.ExitCode)" }
+          }
+          # The native CI executables exercise package layout without building them twice.
+          New-Item -ItemType Directory -Path target/release -Force | Out-Null
+          Copy-Item -LiteralPath target/debug/wsldashboard.exe,target/debug/wsl-pilot.exe -Destination target/release
+          .\build\actions\github_release_prepare.ps1 -Version '0.0.0'
+          .\build\tests\pilot-package.ps1 -Version '0.0.0'

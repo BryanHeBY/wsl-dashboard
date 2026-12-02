@@ -25,28 +25,24 @@ if ($Arch -eq "arm64") {
 } else {
     $release_dir = "target/release"
 }
-$raw_exe = "wsldashboard.exe"
-$portable_exe = "WSLDashboard.$Version.Portable.$Arch.exe"
+$binaries = @("wsldashboard.exe", "wsl-pilot.exe")
 $portable_zip = "WSLDashboard.$Version.Portable.$Arch.zip"
 
-if (Test-Path "$release_dir/$raw_exe") {
-    Push-Location $release_dir
-    try {
-        # Rename to versioned name
-        Move-Item "$raw_exe" "$portable_exe" -Force
-        Write-Host "[OK] Renamed raw exe to $portable_exe"
-        
-        # Use 7z for maximum compression
-        Write-Host "[INFO] Compressing Portable ZIP (7z mx9)..."
-        7z a -tzip -mx9 "$portable_zip" "$portable_exe" | Out-Null
-        Write-Host "[OK] Created: $portable_zip"
-    } finally {
-        Pop-Location
+Push-Location $release_dir
+try {
+    foreach ($binary in $binaries) {
+        if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+            throw "Portable binary not found at $release_dir/$binary"
+        }
     }
-} else {
-    Write-Error "[ERROR] Portable exe not found at $release_dir/$raw_exe"
-    Write-Host "[HINT] Run '.\build\portable\build.ps1 -Arch $Arch' first." -ForegroundColor Yellow
-    exit 1
+    # Preserve the sibling names used by the CLI to launch the daemon.
+    if (Test-Path -LiteralPath $portable_zip) {
+        Remove-Item -LiteralPath $portable_zip -Force -ErrorAction Stop
+    }
+    Compress-Archive -LiteralPath $binaries -DestinationPath $portable_zip -CompressionLevel Optimal -ErrorAction Stop
+    Write-Host "[OK] Created: $portable_zip"
+} finally {
+    Pop-Location
 }
 
 Write-Host "`n[SUCCESS] All assets are prepared and compressed."

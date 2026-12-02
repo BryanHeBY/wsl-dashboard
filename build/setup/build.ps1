@@ -38,11 +38,12 @@ if ($Arch -eq "arm64") {
 } else {
     $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\release\wsldashboard.exe"
 }
-if (-not (Test-Path $EXE_PATH)) {
-    Write-Error "Release binary not found at $EXE_PATH"
-    Write-Host "Step 1: Please run '.\build\portable\build.ps1 -Arch $Arch' first to compile the project." -ForegroundColor Yellow
-    exit 1
+foreach ($binary in @($EXE_PATH, (Join-Path (Split-Path -Parent $EXE_PATH) "wsl-pilot.exe"))) {
+    if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+        throw "Release binary not found at $binary. Build both executables first."
+    }
 }
+
 Write-Host "Step 1: Found release binary at $EXE_PATH" -ForegroundColor Gray
 
 # 2. Check for Inno Setup (iscc.exe)
