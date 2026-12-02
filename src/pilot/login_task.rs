@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Build the per-user Windows login task definition, without registration.
+
+use std::{fmt::Write, io, path::Path};
+
+pub const DAEMON_ARGUMENT: &str = "/pilot-daemon";
+
+/// Use the Windows SID, not the display name, for the task identity.
+pub fn task_name(sid: &str) -> io::Result<String> {
+    validate_sid(sid)?;
+    Ok(format!("WSL Pilot ({sid})"))
+}
+
+pub fn xml(sid: &str, executable: &Path) -> io::Result<String> {
+    validate_sid(sid)?;
+    let path = executable
+        .to_str()
+        .filter(|_| executable.is_absolute())
+        .filter(|_| {
+            executable
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+        })
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "login task requires an absolute Windows executable path",
+            )
+        })?;
+    let command = escape(path)?;
+    Ok(format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Start the WSL Pilot controller after login.</Description></RegistrationInfo>
+  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{sid}</UserId></LogonTrigger></Triggers>
+  <Principals>
+    <Principal id="PilotUser">
+      <UserId>{sid}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>20</Count></RestartOnFailure>
+  </Settings>
+  <Actions Context="PilotUser"><Exec><Command>{command}</Command><Arguments>{DAEMON_ARGUMENT}</Arguments></Exec></Actions>
+</Task>
+"#
+    ))
+}
+
+fn validate_sid(sid: &str) -> io::Result<()> {
+    if sid.len() > 180
+        || !sid.strip_prefix("S-1-").is_some_and(|rest| {
+            rest.split('-')
+                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+        })
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid Windows user SID",
+        ));
+    }
+    Ok(())
+}
+
+fn escape(text: &str) -> io::Result<String> {
+    let mut output = String::with_capacity(text.len());
+    for character in text.chars() {
+        let escaped = match character {
+            '&' => "&amp;",
+            '<' => "&lt;",
+            '>' => "&gt;",
+            '"' => "&quot;",
+            '\'' => "&apos;",
+            character if character.is_control() => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "invalid task path",
+                ));
+            }
+            _ => {
+                output
+                    .write_char(character)
+                    .expect("writing to a String cannot fail");
+                continue;
+            }
+        };
+        output.push_str(escaped);
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn task_starts_only_the_current_user_background_with_no_admin_or_battery_kill() -> io::Result<()>
+    {
+        let sid = "S-1-5-21-123-456-789-1001";
+        let xml = xml(
+            sid,
+            Path::new(r"C:\Program Files\WSL & Pilot\wsldashboard.exe"),
+        )?;
+        assert_eq!(xml.matches(&format!("<UserId>{sid}</UserId>")).count(), 2);
+        for expected in [
+            r"C:\Program Files\WSL &amp; Pilot\wsldashboard.exe",
+            "<Arguments>/pilot-daemon</Arguments>",
+            "<LogonType>InteractiveToken</LogonType>",
+            "<RunLevel>LeastPrivilege</RunLevel>",
+            "<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>",
+            "<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>",
+            "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>",
+        ] {
+            assert!(xml.contains(expected), "{expected}");
+        }
+        assert!(!xml.contains("<BootTrigger>"));
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_unqualified_paths_and_user_ids_that_are_not_sids() {
+        let sid = "S-1-5-21-123-456-789-1001";
+        assert!(xml(sid, Path::new(r"relative\wsldashboard.exe")).is_err());
+        assert!(task_name("S-1-5<Admin>").is_err());
+    }
+}

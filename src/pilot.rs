@@ -9,7 +9,10 @@ pub mod controller;
 
 #[cfg(windows)]
 pub mod daemon;
+
 pub mod journal;
+#[cfg(windows)]
+pub mod login_task;
 pub mod protocol;
 pub mod server;
 

@@ -34,7 +34,7 @@ async fn main() {
     // A scheduled login task uses the Windows-subsystem entry point so
     // starting the shared controller does not open a console or a dashboard.
     #[cfg(windows)]
-    if args.get(1).is_some_and(|arg| arg == "/pilot-daemon") {
+    if args.get(1).is_some_and(|arg| arg == wsldashboard::pilot::login_task::DAEMON_ARGUMENT) {
         if let Err(error) = wsldashboard::pilot::daemon::run().await {
             eprintln!("WSL Pilot daemon: {error}");
             std::process::exit(1);
