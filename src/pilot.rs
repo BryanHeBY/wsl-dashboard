@@ -7,6 +7,7 @@
 pub mod actor;
 pub mod controller;
 pub mod journal;
+pub mod protocol;
 
 #[cfg(windows)]
 pub mod wsl;
