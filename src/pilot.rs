@@ -6,6 +6,9 @@
 
 pub mod actor;
 pub mod controller;
+
+#[cfg(windows)]
+pub mod daemon;
 pub mod journal;
 pub mod protocol;
 pub mod server;
