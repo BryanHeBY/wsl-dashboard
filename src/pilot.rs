@@ -8,6 +8,7 @@ pub mod actor;
 pub mod controller;
 pub mod journal;
 pub mod protocol;
+pub mod server;
 
 #[cfg(windows)]
 pub mod pipe;
