@@ -1,0 +1,53 @@
+name: WSL Pilot Windows validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'test/pilot-*']
+    paths:
+      - 'src/pilot/**'
+      - 'src/pilot.rs'
+      - 'src/bin/wsl-pilot.rs'
+      - 'src/lib.rs'
+      - 'src/main.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/pilot-ci.yml'
+  pull_request:
+    paths:
+      - 'src/pilot/**'
+      - 'src/pilot.rs'
+      - 'src/bin/wsl-pilot.rs'
+      - 'src/lib.rs'
+      - 'src/main.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/pilot-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilot-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustc --version --verbose
+      - name: Test actor, controller and Windows IPC
+        run: cargo test --locked --lib --bin wsl-pilot
+      - name: Link both Windows executables
+        run: cargo build --locked --bins
+      - name: Console entry point smoke test
+        run: |
+          .\target\debug\wsl-pilot.exe --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
