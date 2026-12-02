@@ -30,7 +30,7 @@ pub fn xml(sid: &str, executable: &Path) -> io::Result<String> {
         })?;
     let command = escape(path)?;
     Ok(format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?>
+        r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>Start the WSL Pilot controller after login.</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{sid}</UserId></LogonTrigger></Triggers>
@@ -51,6 +51,14 @@ pub fn xml(sid: &str, executable: &Path) -> io::Result<String> {
 </Task>
 "#
     ))
+}
+
+/// The scheduler consumes a UTF-16 document, with a BOM on the file path input.
+fn xml_file_bytes(definition: &str) -> Vec<u8> {
+    std::iter::once(0xfeff)
+        .chain(definition.encode_utf16())
+        .flat_map(u16::to_le_bytes)
+        .collect()
 }
 
 fn validate_sid(sid: &str) -> io::Result<()> {
@@ -124,6 +132,23 @@ mod tests {
     }
 
     #[test]
+    fn registration_file_has_a_utf16le_bom_and_a_matching_declaration() -> io::Result<()> {
+        let definition = xml(
+            "S-1-5-21-123-456-789-1001",
+            Path::new(r"C:\嵌入系统\wsldashboard.exe"),
+        )?;
+        let bytes = xml_file_bytes(&definition);
+        assert_eq!(&bytes[..2], &[0xff, 0xfe]);
+        let words = bytes[2..]
+            .chunks_exact(2)
+            .map(|word| u16::from_le_bytes([word[0], word[1]]))
+            .collect::<Vec<_>>();
+        assert_eq!(String::from_utf16(&words).unwrap(), definition);
+        assert!(definition.starts_with(r#"<?xml version="1.0" encoding="UTF-16"?>"#));
+        Ok(())
+    }
+
+    #[test]
     fn rejects_unqualified_paths_and_user_ids_that_are_not_sids() {
         let sid = "S-1-5-21-123-456-789-1001";
         assert!(xml(sid, Path::new(r"relative\wsldashboard.exe")).is_err());
@@ -156,10 +181,25 @@ async fn run(mut command: tokio::process::Command) -> io::Result<std::process::O
     if result.status.success() {
         Ok(result)
     } else {
-        Err(io::Error::other(format!(
-            "Task Scheduler command failed ({})",
-            result.status
-        )))
+        let stderr = super::wsl::decode_output(&result.stderr)
+            .unwrap_or_else(|_| String::from_utf8_lossy(&result.stderr).into_owned());
+        let stdout = super::wsl::decode_output(&result.stdout)
+            .unwrap_or_else(|_| String::from_utf8_lossy(&result.stdout).into_owned());
+        let detail = if stderr.trim().is_empty() {
+            stdout.trim()
+        } else {
+            stderr.trim()
+        };
+        let status = result.status;
+        if detail.is_empty() {
+            Err(io::Error::other(format!(
+                "Task Scheduler command failed ({status})"
+            )))
+        } else {
+            Err(io::Error::other(format!(
+                "Task Scheduler command failed ({status}): {detail}"
+            )))
+        }
     }
 }
 
@@ -176,7 +216,7 @@ pub async fn register(sid: &str, dashboard: &Path) -> io::Result<()> {
     let definition = xml(sid, dashboard)?;
     let mut file = tempfile::NamedTempFile::new()?;
     use std::io::Write as _;
-    file.write_all(definition.as_bytes())?;
+    file.write_all(&xml_file_bytes(&definition))?;
     file.flush()?;
     // The command receives separate Windows arguments, never a shell string.
     let mut cmd = schtasks()?;
