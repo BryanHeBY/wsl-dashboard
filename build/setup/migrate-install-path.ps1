@@ -6,16 +6,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $oldDir = Get-Item -LiteralPath $PreviousInstall
-$newGui = Join-Path $CurrentInstall 'wsl-pilot-gui.exe'
-if (-not $oldDir.PSIsContainer -or $oldDir.Name -ne 'WSL Dashboard' -or
-    ($oldDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+$newDir = Get-Item -LiteralPath $CurrentInstall
+$newGui = Join-Path $newDir.FullName 'wsl-pilot-gui.exe'
+if (-not $oldDir.PSIsContainer -or $oldDir.Name -ne 'WSL Dashboard' -or -not $newDir.PSIsContainer -or
+    (($oldDir.Attributes -bor $newDir.Attributes) -band [IO.FileAttributes]::ReparsePoint) -or
+    $newDir.FullName -eq $oldDir.FullName -or
+    $newDir.FullName.StartsWith($oldDir.FullName + '\', [StringComparison]::OrdinalIgnoreCase) -or
     -not (Test-Path -LiteralPath $newGui -PathType Leaf)) {
     throw 'The installation directories could not be verified.'
 }
 
 $oldGui = @((Join-Path $oldDir.FullName 'wsldashboard.exe'), (Join-Path $oldDir.FullName 'wsl-pilot-gui.exe'))
 $oldCli = Join-Path $oldDir.FullName 'wsl-pilot.exe'
-$newCli = Join-Path $CurrentInstall 'wsl-pilot.exe'
+$newCli = Join-Path $newDir.FullName 'wsl-pilot.exe'
 $undo = [Collections.Generic.Stack[scriptblock]]::new()
 try {
     foreach ($task in Get-ScheduledTask) {
@@ -30,7 +33,7 @@ try {
             if ($executable -in $oldGui) { $action.Execute = $newGui }
             elseif ($executable -eq $oldCli) { $action.Execute = $newCli }
             else { continue }
-            if ($action.WorkingDirectory -eq $oldDir.FullName) { $action.WorkingDirectory = $CurrentInstall }
+            if ($action.WorkingDirectory -eq $oldDir.FullName) { $action.WorkingDirectory = $newDir.FullName }
             $modified = $true
         }
         if ($modified) {
