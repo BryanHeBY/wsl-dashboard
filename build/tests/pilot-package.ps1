@@ -149,8 +149,10 @@ try {
     $fixture = Join-Path $root 'linger.rs'
     'fn main() { std::thread::sleep(std::time::Duration::from_secs(120)); }' | Set-Content -LiteralPath $fixture
     $oldGui = Join-Path $legacyHome 'wsldashboard.exe'
-    rustc $fixture -o $oldGui
+    $fixtureExe = Join-Path $root 'linger.exe'
+    rustc $fixture -o $fixtureExe
     if ($LASTEXITCODE -ne 0) { throw 'Could not compile old-process fixture' }
+    Copy-Item -LiteralPath $fixtureExe -Destination $oldGui -Force
     $oldProcess = Start-Process -FilePath $oldGui -WindowStyle Hidden -PassThru
     try {
         if ($oldProcess.HasExited) { throw 'Old-process fixture exited before upgrade' }
@@ -172,13 +174,16 @@ try {
         if (Test-Path -LiteralPath $link) { throw "Obsolete shortcut survived upgrade: $link" }
     }
     Assert-InstalledName $upgradedHome
-    if (Test-Path -LiteralPath $legacyHome) { throw 'Upgrade left the old installation directory' }
     $expectedRun = '"' + (Join-Path $upgradedHome 'wsl-pilot-gui.exe') + '" /silent'
     if ((Get-Item -LiteralPath $runKey).GetValue('WSLDashboard') -ne $expectedRun) { throw 'Upgrade dropped the GUI startup path or mode' }
     $updatedTask = Get-ScheduledTask -TaskName $taskName
     if ($updatedTask.State -ne 'Disabled' -or $updatedTask.Actions.Execute -ne (Join-Path $upgradedHome 'wsl-pilot-gui.exe') -or
         $updatedTask.Actions.Arguments -ne $oldTask.Actions.Arguments -or $updatedTask.Principal.UserId -ne $oldTask.Principal.UserId) {
         throw 'Upgrade did not retarget the existing disabled task while preserving its settings'
+    }
+    if (Test-Path -LiteralPath $legacyHome) {
+        $entries = (Get-ChildItem -LiteralPath $legacyHome -Force).Name -join ', '
+        throw "Upgrade left the old installation directory: $entries"
     }
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
     Install-Pilot $setup
