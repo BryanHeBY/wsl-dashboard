@@ -124,12 +124,26 @@ try {
     & $cliPath keepalive $distro enable --json
     if ($LASTEXITCODE -ne 0) { throw 'Could not re-enable keepalive.' }
     Wait-For 'keepalive readiness before active stop' { (Read-PilotStatus).keepalive -eq 'running' }
-    & $cliPath stop $distro --json
+    $stopReply = & $cliPath stop $distro --json
     if ($LASTEXITCODE -ne 0) { throw 'Could not stop disposable WSL.' }
-    Start-Sleep -Seconds 5
-    $status = Read-PilotStatus
-    if ($status.actual -ne 'stopped' -or $status.keepalive -ne 'waiting') {
-        throw 'Active stop was followed by an unwanted restart.'
+    $stopStatus = ($stopReply | ConvertFrom-Json).status
+    if ($stopStatus.actual -ne 'stopped' -or $stopStatus.keepalive -ne 'waiting') {
+        throw "Active stop did not confirm stopped/waiting: $stopReply"
+    }
+    $observeUntil = [DateTime]::UtcNow.AddSeconds(5)
+    try {
+        Wait-For 'the distribution to stay stopped without rearming keepalive' {
+            $status = Read-PilotStatus
+            if ($status.actual -eq 'running' -or $status.keepalive -in @('starting', 'running', 'retrying')) {
+                throw "WSL started again or keepalive rearmed: $($status | ConvertTo-Json -Compress)"
+            }
+            [DateTime]::UtcNow -ge $observeUntil -and $status.actual -eq 'stopped' -and $status.keepalive -eq 'waiting'
+        }
+    } catch {
+        Write-Host "Latest CLI status: $((Read-PilotStatus) | ConvertTo-Json -Compress)"
+        Write-Host 'Windows distribution list:'
+        & wsl.exe --list --verbose | Out-Host
+        throw
     }
     Wait-For 'the stopped instance and waiting state in the GUI' {
         (Find-GuiLabel 'Stopped') -and (Find-GuiLabel 'Waiting for the distribution to start')
