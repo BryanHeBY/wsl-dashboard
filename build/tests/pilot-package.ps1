@@ -76,14 +76,21 @@ function Assert-StartupAbsent {
         throw 'Installer created a Pilot login task without user action'
     }
 }
+function Assert-SetupBrand([string]$Installer, [string]$ExpectedVersion) {
+    $resource = (Get-Item -LiteralPath $Installer).VersionInfo
+    $name = $resource.ProductName.TrimEnd()
+    $productVersion = '{0}.{1}.{2}.{3}' -f $resource.ProductMajorPart, $resource.ProductMinorPart,
+        $resource.ProductBuildPart, $resource.ProductPrivatePart
+    $expected = ($ExpectedVersion -replace '-.*$', '') + '.0'
+    if ($name -ne 'WSL Pilot Setup' -or $productVersion -ne $expected) {
+        throw "Unexpected setup metadata: '$name' $productVersion (expected WSL Pilot Setup $expected)"
+    }
+}
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
     throw "A prior task would invalidate this disposable-runner test: $taskName"
 }
 try {
-    $setupInfo = (Get-Item -LiteralPath $setup).VersionInfo
-    if ($setupInfo.ProductName -ne 'WSL Pilot Setup' -or $setupInfo.ProductVersion -ne (($Version -replace '-.*$', '') + '.0')) {
-        throw 'Unexpected setup branding or version'
-    }
+    Assert-SetupBrand $setup $Version
     Install-Pilot $setup
     Assert-PilotBinaries $freshHome
     Assert-Shortcuts 'WSL Pilot' $freshHome 'wsl-pilot-gui.exe'
@@ -132,7 +139,7 @@ try {
     foreach ($link in (Get-Shortcuts 'WSL Dashboard')) {
         if (Test-Path -LiteralPath $link) { throw "Obsolete shortcut survived upgrade: $link" }
     }
-    $uninstallEntries = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+    $uninstallEntries = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
         Where-Object { $_.DisplayName -in @('WSL Dashboard', 'WSL Pilot') })
     if ($uninstallEntries.Count -ne 1 -or $uninstallEntries[0].DisplayName -ne 'WSL Pilot') {
         throw 'Upgrade left unexpected entries in Windows Installed Apps'
