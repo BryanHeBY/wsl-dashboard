@@ -6,7 +6,7 @@ param(
     [string]$Arch = "x64"
 )
 
-Write-Host "Building Windows executable for WSL Dashboard ($Arch)..." -ForegroundColor Green
+Write-Host "Building Windows executable for WSL Pilot ($Arch)..." -ForegroundColor Green
 
 # Check rustup toolchain
 # The host toolchain must stay x86_64-pc-windows-msvc: x64 is built natively into target/release,
@@ -119,8 +119,8 @@ foreach ($companion in @($cliPath, $legacyPath)) {
         throw "Release companion was not built: $companion"
     }
 }
-$destinationPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.exe"
-$zipPath = "$releaseDir/WSLDashboard.$version.Portable.$Suffix.zip"
+$destinationPath = "$releaseDir/WSLPilot.$version.Portable.$Suffix.exe"
+$zipPath = "$releaseDir/WSLPilot.$version.Portable.$Suffix.zip"
 
 Write-Host "Packaging..." -ForegroundColor Yellow
 # Copy .exe

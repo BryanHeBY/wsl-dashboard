@@ -30,7 +30,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 // Sentinel Check: Distro busy?
@@ -89,7 +89,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 // Sentinel Check: Distro busy?
@@ -141,7 +141,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 // Sentinel Check: Distro busy?
@@ -190,7 +190,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 let _guard = crate::ui::data::BusyGuard::new();
                 let (dashboard, config_manager) = {
                     let app_state = as_ptr.lock().await;
-                    (app_state.wsl_dashboard.clone(), app_state.config_manager.clone())
+                    (app_state.distro_manager.clone(), app_state.config_manager.clone())
                 };
 
                 // Sentinel Check: Distro busy?

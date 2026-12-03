@@ -171,11 +171,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     url = u.clone();
                     app.global::<AppInfo>().set_update_resolved_url(u.into());
                     app.global::<AppInfo>().set_update_file_name(
-                        format!(
-                            "WSLDashboard.{}.Setup.{}.exe",
-                            version.trim_start_matches('v'),
-                            arch.as_str()
-                        )
+                        crate::app::update_installer::installer_file_name(&version, arch.as_str())
                         .into(),
                     );
                 }

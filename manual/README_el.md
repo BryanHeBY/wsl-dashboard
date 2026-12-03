@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="Λογότυπο WSL Dashboard" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="Λογότυπο WSL Pilot" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 Ένας σύγχρονος, υψηλής απόδοσης, ελαφρύς και με χαμηλή μνήμη πίνακας ελέγχου διαχείρισης στιγμιότυπων WSL (Windows Subsystem for Linux). Δημιουργημένος με Rust και Slint για μια κορυφαία εγγενή εμπειρία.
 
-```diff
-Ειδοποίηση:
-
-- Το WSL Dashboard δεν διανέμεται μέσω του Microsoft Store.
-- Οποιαδήποτε εφαρμογή που αναφέρεται εκεί με το όνομα "WSL Dashboard" δεν είναι εξουσιοδοτημένη και μπορεί να είναι πλαστή.
-- Παρακαλώ μην το κατεβάσετε για να αποφύγετε πιθανές απάτες.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | Ελληνικά | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [�
 
 ## 📦 Οδηγός Εγκατάστασης
 
-### Επιλογή 1: Επισκεφθείτε τον ιστότοπο του έργου (Προτείνεται)
-
-Συνιστούμε να επισκεφθείτε τον επίσημο ιστότοπο για λήψη, καθώς προσφέρει πολλαπλούς συνδέσμους κατοπτρισμού (mirror) για μια πιο ομαλή εμπειρία:
-
-Μεταβείτε στη [σελίδα Λήψης](https://www.wslui.com/download/) και επιλέξτε τον καθρέπτη που ταιριάζει στην περιοχή σας.
-
-### Επιλογή 2: Εγκατάσταση μέσω winget
-
-Μπορείτε να εγκαταστήσετε το WSLDashboard απευθείας από τον Windows Package Manager (winget), χρησιμοποιώντας είτε το ψευδώνυμο (moniker) είτε το πλήρες αναγνωριστικό πακέτου:
-
-```powershell
-# Αναζήτηση (χωρίς διάκριση πεζών-κεφαλαίων)
-winget search wsl-dashboard
-# ή
-winget search WSLDashboard
-
-# Εγκατάσταση (επιλέξτε ένα)
-winget install wsl-dashboard
-# ή
-winget install Owu.WSLDashboard
-```
-
-> Το αναγνωριστικό πακέτου winget είναι `Owu.WSLDashboard` και το ψευδώνυμο είναι `wsl-dashboard` (χωρίς διάκριση πεζών-κεφαλαίων). Και τα δύο λειτουργούν.
-
-Για περισσότερες πληροφορίες, επισκεφθείτε το [αποθετήριο κοινότητας WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Επιλογή 3: Μεταγλώττιση από τον κώδικα
-
-Βεβαιωθείτε ότι έχετε εγκατεστημένη την εργαλειοθήκη Rust (Rust 1.92+ ή νεότερη).
-
-1. Κλωνοποιήστε το αποθετήριο:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. Μεταγλώττιση και εκτέλεση:
-
-   - Για ανάπτυξη:
-
-     ```powershell
-     cargo run
-     ```
-   - Βελτιστοποιημένη έκδοση παραγωγής μέσω του script:
-
-     > Το script απαιτεί την εργαλειοθήκη `x86_64-pc-windows-msvc`.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 Επίσημες Ομάδες Κοινότητας
 

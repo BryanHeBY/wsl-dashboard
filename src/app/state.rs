@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 owu <wqh@live.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-use crate::wsl::dashboard::WslDashboard;
+use crate::wsl::manager::DistroManager;
 use crate::wsl::models::{WslDistro, WslStatus, WslVersion};
 use crate::config::{ConfigManager, DebugConfig};
 use crate::utils::logging::LoggingSystem;
@@ -57,7 +57,7 @@ impl Default for DialogDndState {
 }
 
 pub struct AppState {
-    pub wsl_dashboard: WslDashboard,
+    pub distro_manager: DistroManager,
     pub config_manager: ConfigManager,
     pub logging_system: Option<LoggingSystem>,
     pub vscode_extension: Option<VSCodeExtensionData>,
@@ -94,7 +94,7 @@ impl AppState {
         let debug_config = ConfigManager::load_debug_config();
 
         Self {
-            wsl_dashboard: WslDashboard::new(initial_distros),
+            distro_manager: DistroManager::new(initial_distros),
             config_manager,
             logging_system: Some(logging_system),
             vscode_extension: None,

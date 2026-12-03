@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   push-community:
+    if: github.repository == 'owu/wsl-dashboard'
     name: Push Community
     runs-on: ubuntu-latest
 

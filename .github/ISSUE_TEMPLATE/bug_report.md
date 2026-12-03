@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug on WSL Dashboard
+about: Report a bug on WSL Pilot
 title: '[BUG] '
 labels: 'bug'
 assignees: ''

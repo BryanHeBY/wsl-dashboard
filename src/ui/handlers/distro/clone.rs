@@ -22,7 +22,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.clone()
+                    state.distro_manager.clone()
                 };
 
                 // Sentinel Check: Distro busy?
@@ -104,7 +104,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let _ = slint::spawn_local(async move {
                 let manager = {
                     let state = as_ptr_outer.lock().await;
-                    state.wsl_dashboard.clone()
+                    state.distro_manager.clone()
                 };
 
                 // Sentinel Check: System heavy op?
@@ -183,7 +183,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     let _ = tokio::spawn(async move {
                         let manager = {
                             let state = as_ptr.lock().await;
-                            state.wsl_dashboard.clone()
+                            state.distro_manager.clone()
                         };
 
                         if let Some(op) = manager.get_active_op(&source_name_inner).await {

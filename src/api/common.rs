@@ -4,7 +4,7 @@
 use std::sync::LazyLock;
 use crate::api::cache::{CacheEntry, CACHE_TTL_MEDIUM, CACHE_TTL_LONG, try_get_cache, try_get_stale_cache, set_cache};
 use crate::api::client::WslUiClient;
-use tracing::{debug, error, warn, trace};
+use tracing::{debug, error, trace};
 use chrono;
 
 use crate::api::models::*;
@@ -48,51 +48,92 @@ pub fn clear_latest_version_cache() {
     debug!("Cleared latest version cache for all channels");
 }
 
-// Get wslui latest version for the given effective channel.
-//
-// The endpoint is chosen by the effective channel (not by the build version):
-// - Stable -> /common/v1/releases/latest
-// - Beta   -> /common/v1/releases/beta
-// Each channel keeps its own cache entry; a failure never falls back to the
-// other channel's endpoint.
-pub fn wslui_latest_version(channel: UpdateChannel) -> Result<ReleaseData, String> {
+pub fn pilot_latest_version(channel: UpdateChannel) -> Result<Option<ReleaseData>, String> {
     let cache = latest_version_cache(channel);
-
-    // 1. Check cache
     if let Some(data) = try_get_cache(cache) {
-        debug!("Returning cached latest version data ({}): {:?}", channel.as_str(), data);
-        return Ok(data);
+        return Ok(Some(data));
     }
 
-    // 2. Fetch from API
-    let path = match channel {
-        UpdateChannel::Stable => "/common/v1/releases/latest",
-        UpdateChannel::Beta => "/common/v1/releases/beta",
-    };
-    let client = WslUiClient::new();
-    let result = match client.request_api1_with_timeout::<ReleaseData>("GET", path, None, Some(10000)) {
-        Ok((resp, _)) => {
-            debug!("Obtained latest release from wslui ({}): {:?}", channel.as_str(), resp.data);
-            Ok(resp.data)
-        }
-        Err(e) => {
-            error!("Failed to get latest release from wslui ({}): {}", channel.as_str(), e);
-            Err(e)
-        }
+    let fetch = || -> Result<Vec<GitHubRelease>, String> {
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(std::time::Duration::from_secs(10)))
+            .build()
+            .into();
+        let mut response = agent
+            .get("https://api.github.com/repos/BryanHeBY/wsl-pilot/releases")
+            .header("User-Agent", env!("CARGO_PKG_NAME"))
+            .call()
+            .map_err(|error| {
+                if matches!(error, ureq::Error::Timeout(_)) {
+                    "RequestTimeOut".to_string()
+                } else {
+                    error.to_string()
+                }
+            })?;
+        response.body_mut().read_json().map_err(|error| error.to_string())
     };
 
-    match result {
-        Ok(ref data) => {
-            set_cache(cache, data.clone(), CACHE_TTL_LONG);
-            result
-        }
-        Err(ref _e) => {
-            if let Some(stale) = try_get_stale_cache(cache) {
-                warn!("Request failed, falling back to stale cached latest version ({})", channel.as_str());
-                return Ok(stale);
+    match fetch() {
+        Ok(releases) => {
+            let latest = select_pilot_release(releases, channel);
+            if let Some(data) = &latest {
+                set_cache(cache, data.clone(), CACHE_TTL_LONG);
             }
-            result
+            Ok(latest)
         }
+        Err(error) => match try_get_stale_cache(cache) {
+            Some(data) => Ok(Some(data)),
+            None => Err(error),
+        },
+    }
+}
+
+fn select_pilot_release(releases: Vec<GitHubRelease>, channel: UpdateChannel) -> Option<ReleaseData> {
+    let (version, release) = releases
+        .into_iter()
+        .filter(|release| !release.draft && ((channel == UpdateChannel::Beta) == release.prerelease))
+        .filter_map(|release| {
+            let version = semver::Version::parse(release.tag_name.strip_prefix('v')?).ok()?;
+            ((channel == UpdateChannel::Beta) != version.pre.is_empty()).then_some((version, release))
+        })
+        .max_by(|(a, _), (b, _)| a.cmp(b))?;
+
+    let project = crate::app::PROJECT_REPOSITORY;
+    let tag = release.tag_name;
+    let installer_name = format!("WSLPilot.{version}.Setup.x64.exe");
+    let installer = release.assets.iter().any(|asset| asset.name == installer_name)
+        .then(|| format!("{project}/releases/download/{tag}/{installer_name}"))
+        .unwrap_or_default();
+    let release_date = release.published_at.unwrap_or_default();
+    let release_date = release_date.split('T').next().unwrap_or_default().into();
+
+    Some(ReleaseData {
+        version: version.to_string(),
+        release_date,
+        installer,
+        download_url: format!("{project}/releases/tag/{tag}"),
+    })
+}
+
+#[cfg(test)]
+mod pilot_release_tests {
+    use super::*;
+
+    #[test]
+    fn selects_the_requested_channel_and_uses_the_pilot_asset() {
+        let releases = serde_json::json!([
+            {"tag_name": "v3.0.0", "draft": true, "prerelease": false, "assets": []},
+            {"tag_name": "v2.2.0-beta.1", "draft": false, "prerelease": true, "assets": []},
+            {"tag_name": "v2.0.0", "draft": false, "prerelease": false, "assets": [{"name": "WSLPilot.2.0.0.Setup.x64.exe"}]},
+            {"tag_name": "v1.0.0", "draft": false, "prerelease": false, "assets": []}
+        ]);
+        let stable = select_pilot_release(serde_json::from_value(releases.clone()).unwrap(), UpdateChannel::Stable).unwrap();
+        assert_eq!(stable.version, "2.0.0");
+        assert_eq!(stable.installer, "https://github.com/BryanHeBY/wsl-pilot/releases/download/v2.0.0/WSLPilot.2.0.0.Setup.x64.exe");
+        let beta = select_pilot_release(serde_json::from_value(releases).unwrap(), UpdateChannel::Beta).unwrap();
+        assert_eq!(beta.version, "2.2.0-beta.1");
+        assert!(beta.installer.is_empty());
+        assert!(select_pilot_release(Vec::new(), UpdateChannel::Stable).is_none());
     }
 }
 

@@ -117,7 +117,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     // INSTANT APPLY: Trigger single elevation for BOTH proxy and firewall
                     // Scenario A: If distro is NOT started, we don't start it, don't get IP, don't call netsh portproxy.
                     // Scenario B: If distro IS started, execute existing logic.
-                    let is_running = state.wsl_dashboard.is_distro_running(&log_distro).await;
+                    let is_running = state.distro_manager.is_distro_running(&log_distro).await;
                     if is_running {
                         match network::tracker::get_distro_ip(&log_distro) {
                             Ok(target_ip) => {
@@ -169,7 +169,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 let listen_port = rule.listen_port;
                 let target_port = rule.target_port;
                 let enable_fw = rule.enable_firewall;
-                let dashboard = state.wsl_dashboard.clone();
+                let dashboard = state.distro_manager.clone();
                 drop(state);
 
                 // 1. Check if distro is running using app state (Home list logic)
@@ -276,7 +276,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let active_ports = network::port_proxy::get_active_listen_ports().unwrap_or_default();
             let (net_config, ah_clone, dashboard) = {
                 let state = as_ptr.lock().await;
-                (state.config_manager.get_network_config().clone(), ah.clone(), state.wsl_dashboard.clone())
+                (state.config_manager.get_network_config().clone(), ah.clone(), state.distro_manager.clone())
             };
             
             let mut rules_to_apply = Vec::new();

@@ -3,7 +3,7 @@ param([Parameter(Mandatory = $true)][string]$Version)
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
-$filename = "WSLDashboard.$Version.Setup.x64.exe"
+$filename = "WSLPilot.$Version.Setup.x64.exe"
 $installer = Join-Path $repo "build/releases/$filename"
 $commit = git -C $repo rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $commit -ne $env:GITHUB_SHA) { throw 'Checkout does not match workflow SHA' }

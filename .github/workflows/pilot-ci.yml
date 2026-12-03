@@ -27,6 +27,9 @@ on:
       - 'src/wsl/**'
       - 'src/app/**'
       - 'assets/i18n/**'
+      - 'assets/logo/**'
+      - 'assets/setup/**'
+      - 'src/api/**'
       - 'build.rs'
       - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
@@ -49,6 +52,9 @@ on:
       - 'src/wsl/**'
       - 'src/app/**'
       - 'assets/i18n/**'
+      - 'assets/logo/**'
+      - 'assets/setup/**'
+      - 'src/api/**'
       - 'build.rs'
       - 'build/actions/seal-pilot-installer.ps1'
       - '.github/workflows/pilot-ci.yml'
@@ -81,7 +87,7 @@ jobs:
       - name: Lint
         run: cargo clippy --locked --all-targets
       - name: Test actor, controller and Windows IPC
-        run: cargo test --locked --lib --bin wsl-pilot
+        run: cargo test --locked --lib --bin wsl-pilot --bin wsl-pilot-gui
       - name: Link canonical executables and legacy launcher
         run: cargo build --locked --bins
       - name: Console entry point smoke test

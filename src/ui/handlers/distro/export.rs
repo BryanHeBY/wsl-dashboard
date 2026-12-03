@@ -21,7 +21,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.clone()
+                    state.distro_manager.clone()
                 };
 
                 // Sentinel Check: Distro busy?
@@ -96,7 +96,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 // Sentinel Check: System heavy op?
                 let manager = {
                     let state = as_ptr_outer.lock().await;
-                    state.wsl_dashboard.clone()
+                    state.distro_manager.clone()
                 };
 
                 if manager.heavy_op_lock().try_lock().is_err() {
@@ -135,8 +135,8 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                         let vhdx_size_str = {
                             let executor = {
                                 let state = as_ptr.lock().await;
-                                state.wsl_dashboard.mark_distro_stopped(&distro_source_inner).await;
-                                state.wsl_dashboard.executor().clone()
+                                state.distro_manager.mark_distro_stopped(&distro_source_inner).await;
+                                state.distro_manager.executor().clone()
                             };
                             let info_res = crate::wsl::ops::info::get_distro_information(&executor, &distro_source_inner).await;
                             info_res.data.as_ref().map(|info| {
@@ -187,7 +187,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                         let result = {
                             let dashboard = {
                                 let state = as_ptr.lock().await;
-                                state.wsl_dashboard.clone()
+                                state.distro_manager.clone()
                             };
 
                             if let Some(op) = dashboard.get_active_op(&distro_source_inner).await {

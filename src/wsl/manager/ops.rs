@@ -4,10 +4,10 @@
 use tokio::time::{Duration, Instant};
 use tracing::{info, warn, trace};
 use crate::wsl::models::{WslCommandResult, WslStatus};
-use super::WslDashboard;
+use super::DistroManager;
 use super::operation_guard::DistroOpGuard;
 
-impl WslDashboard {
+impl DistroManager {
     pub async fn start_distro(&self, name: &str) -> WslCommandResult<String> {
         let _guard = DistroOpGuard::create(self.clone(), name.to_string(), "Starting".to_string()).await;
         self.increment_manual_operation();

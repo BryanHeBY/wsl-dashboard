@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a feature or improvement for the WSL Dashboard
+about: Suggest a feature or improvement for the WSL Pilot
 title: '[FEATURE] '
 labels: 'enhancement'
 assignees: ''

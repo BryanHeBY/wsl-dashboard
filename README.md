@@ -4,25 +4,18 @@
   <img src="assets/logo/logo.png" width="128" height="128" alt="WSL Pilot logo" />
 </p>
 
-A modern, high-performance, lightweight, and low-memory WSL (Windows Subsystem for Linux) instance management dashboard. Built with Rust and Slint for a premium native experience.
+WSL Pilot manages Windows Subsystem for Linux distributions from a native Windows GUI and CLI. View instance state, configure keepalive and Windows login startup per distribution, and open a terminal, VS Code, or Explorer from the same card.
 
-```diff
-Notice:​
-
-- WSL Dashboard is not distributed through the Microsoft Store.
-- Any application listed there under the name "WSL Dashboard"​ is unauthorized and may be counterfeit.
-- Please do not download it to avoid potential scams.
-```
+WSL Pilot is a fork of [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The Pilot icon keeps the upstream penguin and four-pane window and adds a flight helmet and goggles.
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  English | [简体中文](./manual/README_zh_CN.md) | [繁體中文](./manual/README_zh_TW.md) | [हिन्दी](./manual/README_hi.md) | [Español](./manual/README_es.md) | [Français](./manual/README_fr.md) | [العربية](./manual/README_ar.md) | [বাংলা](./manual/README_bn.md) | [Português](./manual/README_pt.md) | [Русский](./manual/README_ru.md) | [اردو](./manual/README_ur.md) | [Bahasa Indonesia](./manual/README_id.md) | [Deutsch](./manual/README_de.md) | [日本語](./manual/README_ja.md) | [Türkçe](./manual/README_tr.md) | [한국어](./manual/README_ko.md) | [Italiano](./manual/README_it.md) | [Nederlands](./manual/README_nl.md) | [Svenska](./manual/README_sv.md) | [Čeština](./manual/README_cs.md) | [Ελληνικά](./manual/README_el.md) | [Magyar](./manual/README_hu.md) | [עברית](./manual/README_he.md) | [Norsk](./manual/README_no.md) | [Dansk](./manual/README_da.md) | [Suomi](./manual/README_fi.md) | [Slovenčina](./manual/README_sk.md) | [Slovenščina](./manual/README_sl.md) | [Íslenska](./manual/README_is.md) | [Tiếng Việt](./manual/README_vi.md) | [తెలుగు](./manual/README_te.md) | [Basa Jawa](./manual/README_jv.md) | [ภาษาไทย](./manual/README_th.md) | [தமிழ்](./manual/README_ta.md) | [Filipino](./manual/README_fil.md) | [ਪੰਜਾਬੀ](./manual/README_pa.md) | [Bahasa Melayu](./manual/README_ms.md) | [Polski](./manual/README_pl.md) | [Українська](./manual/README_uk.md) | [فارسی](./manual/README_fa.md) | [ಕನ್ನಡ](./manual/README_kn.md) | [मराठी](./manual/README_mr.md) | [Hausa](./manual/README_ha.md) | [မြန်မာ](./manual/README_my.md) | [Oʻzbek](./manual/README_uz.md) | [Azərbaycan](./manual/README_az.md) | [Cebuano](./manual/README_ceb.md) | [മലയാളം](./manual/README_ml.md) | [سنڌي](./manual/README_sd.md) | [አማርኛ](./manual/README_am.md)
@@ -30,7 +23,7 @@ README I18N :  English | [简体中文](./manual/README_zh_CN.md) | [繁體中�
 ---
 
 ## 📑 Table of Contents
-[🌍 Language Support](#-language-support) | [🚀 Key Features & Usage](#-key-features--usage) | [🖼️ Screenshots](#️-screenshots) | [📦 Installation](#-installation) | [📢 Official Community Groups](#-official-community-groups) | [❤️ Support this project](#️-support-this-project) | [⭐️ Labor of love](#️-labor-of-love) | [📄 License](#-license)
+[🌍 Language Support](#-language-support) | [🚀 Key Features & Usage](#-key-features--usage) | [🖼️ Screenshots](#️-screenshots) | [📦 Installation](#-installation) | [Community and upstream](#community-and-upstream) | [📄 License](#-license)
 
 ---
 
@@ -117,62 +110,20 @@ English, Simplified Chinese, Traditional Chinese, Hindi, Spanish, French, Arabic
   <img src="assets/screenshot/home-dark.png" width="48%" />
 </p>
 
-Want to see the dashboard in action? Visit the [official website](https://www.wslui.com/) for the full screenshot gallery.
+These screenshots show the upstream WSL Dashboard layout.
 
 ## 📦 Installation
 
-### Option 1: Visit the project website (Recommended)
+Download the Windows x64 installer `WSLPilot.<version>.Setup.x64.exe` from [WSL Pilot Releases](https://github.com/BryanHeBY/wsl-pilot/releases). New installations default to `C:\Program Files\WSL Pilot`. Upgrades from WSL Dashboard keep the installed directory, including `C:\Program Files\WSL Dashboard` when applicable, and reuse existing preferences and login tasks.
 
-We recommend visiting the official website to download, as it offers multiple mirror links for a smoother experience:
-
-Go to the [Download page](https://www.wslui.com/download/) and choose the mirror suitable for your region.
-
-### Option 2: Install via winget
-
-You can install WSLDashboard directly from the Windows Package Manager (winget), using either the moniker or the full package identifier:
+To build from source on Windows, use Rust 1.95 or newer and the MSVC toolchain. Inno Setup 6 is required to build the installer.
 
 ```powershell
-# Search (case-insensitive)
-winget search wsl-dashboard
-# or
-winget search WSLDashboard
-
-# Install (pick one)
-winget install wsl-dashboard
-# or
-winget install Owu.WSLDashboard
+git clone https://github.com/BryanHeBY/wsl-pilot.git
+cd wsl-pilot
+cargo build --locked --release --bins
+.\build\setup\build.ps1 -Arch x64 -Hash
 ```
-
-> The winget package identifier is `Owu.WSLDashboard` and the moniker is `wsl-dashboard` (case-insensitive). Either works.
-
-For more information, visit the [WinGet community repository](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Option 3: Build from source
-
-Ensure you have the Rust toolchain (Rust 1.92+ or newer) installed.
-
-1. Clone the repository:
-
-   ```powershell
-   git clone https://github.com/BryanHeBY/wsl-pilot.git
-   cd wsl-pilot
-   ```
-
-2. Build and run:
-
-   - For development:
-
-     ```powershell
-     cargo run
-     ```
-   - Optimized release build, using the build script:
-
-     > The build script requires the `x86_64-pc-windows-msvc` toolchain.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
 
 On Windows, `wsl-pilot-gui.exe` opens the dashboard and `wsl-pilot.exe` is the console
 client. The packaged `wsldashboard.exe` is a compatibility launcher for existing
@@ -202,32 +153,9 @@ Disk compaction is available for stopped WSL 2 distributions. It compacts the
 registered VHDX offline and reclaims space already zeroed or discarded inside
 the guest.
 
-## 📢 Official Community Groups
+## Community and upstream
 
-Welcome to the official WSL UI community groups! Join our channels to discuss usage tips, report issues, get the latest updates, and connect with the developers and other users.
-
-<div align="center">
-
-| Global Group (Telegram) | Chinese Group (WeChat) |
-| :---: | :---: |
-| <img src="https://cdn1.wslui.com/static/images/group/group-telegram.png" width="240" alt="Telegram Group QR Code" /> | <img src="https://cdn1.wslui.com/static/images/group/group-wechat.png" width="240" alt="WeChat Group QR Code" /> |
-| Scan to join | Scan to join |
-
-</div>
-
-
-## ❤️ Support this project
-
-- This project is licensed under GPL-3.0 and is free for all users.
-- From feature development and daily testing to bug fixes, all work is done in spare time. The road of open source is not easy alone — your recognition and support give the project the confidence to keep going.
-- If this tool has genuinely helped you, consider lending a hand. All donations go toward server costs, version iterations, and feature improvements, keeping the project continuously updated and steadily progressing.
-- Every bit of kindness is a ray of starlight. Thank you again for your understanding and generosity! [Visit our donation page](https://www.wslui.com/donate/).
-
-
-## ⭐️ Labor of love
-
-If you have found this project useful, I would be grateful if you could leave a star on GitHub. Your endorsement helps it reach a wider audience and is deeply appreciated. It is this encouragement that motivates me to keep building.
-
+Use [WSL Pilot issues](https://github.com/BryanHeBY/wsl-pilot/issues) for Pilot bugs and feature requests. WSL Dashboard documentation and community links are maintained by the upstream project at [wslui.com](https://www.wslui.com/).
 
 ## 📄 License
 

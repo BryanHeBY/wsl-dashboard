@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot 基于 [owu 的 WSL Dashboard](https://github.com/owu/wsl-dashboard)。下方截图及社区、捐赠链接来自上游项目。
 
 一款现代、高性能、轻量级且低内存占用的 WSL (Windows Subsystem for Linux) 实例管理仪表板。基于 Rust 和 Slint 构建，提供顶级的原生体验。
 
-```diff
-注意:
-
-- WSL Dashboard 未通过 Microsoft Store 分发。
-- 在此上架的名为 "WSL Dashboard" 的应用均为未经授权的盗版软件。
-- 请勿下载，以免上当受骗。
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | 简体中文 | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ README I18N :  [English](../README.md) | 简体中文 | [繁體中文](./README_
 
 ## 📦 安装指南
 
-### 方式 1: 访问项目网站（推荐）
-
-我们推荐访问官方网站下载，网站上提供多个镜像链接，下载体验更流畅：
-
-前往[下载页面](https://www.wslui.com/download/)选择适合您所在地区的镜像。
-
-### 方式 2: 通过 winget 安装
-
-您可以通过 Windows 包管理器 (winget) 直接安装 WSLDashboard，使用别名或完整包标识符均可：
-
-```powershell
-# 搜索（不区分大小写）
-winget search wsl-dashboard
-# 或
-winget search WSLDashboard
-
-# 安装（任选其一）
-winget install wsl-dashboard
-# 或
-winget install Owu.WSLDashboard
-```
-
-> winget 包标识符为 `Owu.WSLDashboard`，别名为 `wsl-dashboard`（不区分大小写），两者均可使用。
-
-更多信息，请访问 [WinGet 社区仓库](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard)。
-
-### 方式 3: 从源码构建
-
-请确保已安装 Rust 工具链（Rust 1.92+ 或更新版本）。
-
-1. 克隆仓库：
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. 构建并运行：
-
-   - 开发调试：
-
-     ```powershell
-     cargo run
-     ```
-   - 使用构建脚本构建优化后的发布版本：
-
-     > 构建脚本需要 `x86_64-pc-windows-msvc` 工具链。
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 官方交流群
 

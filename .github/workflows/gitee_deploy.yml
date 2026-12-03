@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   deploy-to-gitee:
+    if: github.repository == 'owu/wsl-dashboard'
     name: Deploy to Gitee
     runs-on: windows-latest
     env:

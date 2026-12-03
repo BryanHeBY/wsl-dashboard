@@ -52,7 +52,7 @@ unsafe extern "system" fn enum_main_window_proc(hwnd: HWND, lparam: LPARAM) -> B
             // ABSOLUTE IDENTIFIER: Slint UI is the only one we care about.
             // Exclude tray helper windows and event targets
             let is_tray = title.contains("Tray") || class_name.contains("tray_icon_app") || class_name.contains("Target");
-            if !is_tray && owner.0.is_null() && (title.contains("WINDOW_UI") || title == "WSL Dashboard Main" || class_name.contains("Slint")) {
+            if !is_tray && owner.0.is_null() && (title.contains("WINDOW_UI") || title == crate::app::APP_NAME || class_name.contains("Slint")) {
                 data.main_window = Some(hwnd);
                 return BOOL(0); // Stop enumeration
             }
@@ -394,10 +394,10 @@ unsafe extern "system" fn rename_windows_final_proc(hwnd: HWND, lparam: LPARAM) 
 
         // EXPLICIT IDENTIFICATION
         let is_tray = title.contains("Tray") || class_name.contains("tray_icon_app") || class_name.contains("Target");
-        let is_slint_ui = !is_tray && owner.0.is_null() && (title.contains("WINDOW_UI") || title == "WSL Dashboard Main" || class_name.contains("Slint"));
+        let is_slint_ui = !is_tray && owner.0.is_null() && (title.contains("WINDOW_UI") || title == crate::app::APP_NAME || class_name.contains("Slint"));
 
         if is_slint_ui {
-            let new_title: Vec<u16> = "WSL Dashboard Main\0".encode_utf16().collect();
+            let new_title: Vec<u16> = "WSL Pilot\0".encode_utf16().collect();
             let _ = unsafe { SetWindowTextW(hwnd, windows::core::PCWSTR(new_title.as_ptr())) };
             
             // Ensure Main UI has APPWINDOW and NOT TOOLWINDOW (unless specifically skipped)
@@ -406,7 +406,7 @@ unsafe extern "system" fn rename_windows_final_proc(hwnd: HWND, lparam: LPARAM) 
             // FORCE CLEANUP OF TRAY WINDOWS - but be careful not to hide things that look like Slint windows
             // even if they don't have the final title yet.
             if !class_name.contains("Slint") && !class_name.contains("Window") {
-                let new_title: Vec<u16> = "WSL Dashboard Tray\0".encode_utf16().collect();
+                let new_title: Vec<u16> = "WSL Pilot Tray\0".encode_utf16().collect();
                 let _ = unsafe { SetWindowTextW(hwnd, windows::core::PCWSTR(new_title.as_ptr())) };
                 
                 // CRITICAL: Force helper windows to NOT show in taskbar

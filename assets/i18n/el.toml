@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Αρχική"
@@ -426,7 +426,7 @@ issues = "Ζητήματα (Υποβολή σφαλμάτων, αιτήματα 
 star = "Εάν βρήκατε αυτό το έργο χρήσιμο, θα σας ήμουν ευγνώμων εάν μπορούσατε να αφήσετε ένα αστέρι στο GitHub. Η υποστήριξή σας το βοηθά να προσεγγίσει ένα ευρύτερο κοινό και εκτιμάται βαθύτατα. Αυτή η ενθάρρυνση είναι που με ωθεί να συνεχίσω να δημιουργώ."
 love = "Έργο αγάπης"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nΔωρεάν & ανοιχτού κώδικα · Προσοχή στις ανεπίσημες πληρωμένες εκδόσεις"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nΔωρεάν & ανοιχτού κώδικα · Προσοχή στις ανεπίσημες πληρωμένες εκδόσεις"
 privacy_policy = "Πολιτική Απορρήτου"
 terms_of_service = "Όροι Υπηρεσίας"
 

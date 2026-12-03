@@ -25,7 +25,7 @@ pub fn try_activate_existing_instance() -> bool {
         };
 
         // Try multiple possible titles (Main vs Internal UI)
-        let titles = ["WSL Dashboard Main", "WSL_DASHBOARD_WINDOW_UI", "WSL Dashboard"];
+        let titles = [crate::app::APP_NAME, "WSL Dashboard Main", "WSL_DASHBOARD_WINDOW_UI", "WSL Dashboard"];
         let mut hwnd = HWND(std::ptr::null_mut());
 
         for title_str in titles {

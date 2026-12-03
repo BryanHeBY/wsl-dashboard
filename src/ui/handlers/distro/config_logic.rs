@@ -41,7 +41,7 @@ pub async fn handle_configs_clicked(
         // Use a timeout for lock acquisition on UI thread to prevent freezing if background task is stuck
         let lock_timeout = std::time::Duration::from_millis(500);
         match tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
-            Ok(state) => state.wsl_dashboard.executor().clone(),
+            Ok(state) => state.distro_manager.executor().clone(),
             Err(_) => {
                 error!("handle_configs_clicked: AppState lock timeout, UI might be unresponsive");
                 return;
@@ -193,10 +193,10 @@ pub async fn handle_save_wsl_config(
     info!("Operation: Saving wsl.conf for '{}' (restart={})", name, restart);
 
     // 2. Acquire dashboard and executor
-    let wsl_dashboard = {
+    let distro_manager = {
         let lock_timeout = std::time::Duration::from_millis(500);
         match tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
-            Ok(state) => state.wsl_dashboard.clone(),
+            Ok(state) => state.distro_manager.clone(),
             Err(_) => {
                 error!("handle_save_wsl_config: AppState lock timeout");
                 return;
@@ -205,13 +205,13 @@ pub async fn handle_save_wsl_config(
     };
     
     // Set manual operation to prevent background refresh from hiding progress toast
-    wsl_dashboard.increment_manual_operation();
-    let dashboard_c = wsl_dashboard.clone();
+    distro_manager.increment_manual_operation();
+    let dashboard_c = distro_manager.clone();
     let _op_guard = scopeguard::guard((), move |_| {
         dashboard_c.decrement_manual_operation();
     });
 
-    let executor = wsl_dashboard.executor().clone();
+    let executor = distro_manager.executor().clone();
 
     // 3. Validation
     let validation = validate_wsl_conf(&executor, &name, &conf).await;
@@ -261,7 +261,7 @@ pub async fn handle_save_wsl_config(
                     }
                 });
 
-                let _ = wsl_dashboard.restart_distro(&name_inner).await;
+                let _ = distro_manager.restart_distro(&name_inner).await;
 
                 // Hide status
                 let ah_final = ah.clone();

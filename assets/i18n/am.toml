@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "ዋና ገጽ"
@@ -426,7 +426,7 @@ issues = "ችግሮች (ችግር ሪፖርት፣ አዲስ ባህሪ ጥያቄ)
 star = "ይህ ፕሮጀክት ጠቃሚ ከሆነ እባክዎ በ GitHub ላይ ኮከብ ማስቀመጥ ይችላሉ። ያንተ ድጋፍ በሰፊ ተጠቃሚ ላይ ለመድረስ ይረዳል።"
 love = "የፍቅር ስራ"
 license = "GPL-3.0 ፈቃድ"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nነጻ እና ክፍት ምንጭ · ካልሆነ ክፍያ ስሪቶችን ይጠንቀቁ"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nነጻ እና ክፍት ምንጭ · ካልሆነ ክፍያ ስሪቶችን ይጠንቀቁ"
 privacy_policy = "የግል ፖሊሲ"
 terms_of_service = "የአገልግሎት ውሎች"
 

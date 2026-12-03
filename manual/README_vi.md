@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 Một bảng điều khiển quản lý phiên bản WSL (Windows Subsystem for Linux) hiện đại, hiệu suất cao, nhẹ và ít tiêu tốn bộ nhớ. Được xây dựng bằng Rust và Slint để mang lại trải nghiệm gốc tuyệt vời.
 
-```diff
-Thông báo:
-
-- WSL Dashboard không được phân phối thông qua Microsoft Store.
-- Bất kỳ ứng dụng nào được liệt kê ở đó với tên "WSL Dashboard" đều không được ủy quyền và có thể là giả mạo.
-- Vui lòng không tải xuống để tránh các trò lừa đảo tiềm ẩn.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | Tiếng Việt | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ Muốn xem bảng điều khiển hoạt động thực tế? Truy cập [trang 
 
 ## 📦 Hướng dẫn cài đặt
 
-### Cách 1: Truy cập trang web dự án (Khuyến nghị)
-
-Chúng tôi khuyên bạn nên truy cập trang web chính thức để tải xuống, vì trang này cung cấp nhiều đường dẫn mirror để có trải nghiệm mượt mà hơn:
-
-Truy cập [Trang tải xuống](https://www.wslui.com/download/) và chọn mirror phù hợp với khu vực của bạn.
-
-### Cách 2: Cài đặt qua winget
-
-Bạn có thể cài đặt WSLDashboard trực tiếp từ Windows Package Manager (winget), sử dụng tên gọi (moniker) hoặc mã định danh gói đầy đủ:
-
-```powershell
-# Search (case-insensitive)
-winget search wsl-dashboard
-# or
-winget search WSLDashboard
-
-# Install (pick one)
-winget install wsl-dashboard
-# or
-winget install Owu.WSLDashboard
-```
-
-> Mã định danh gói winget là `Owu.WSLDashboard` và tên gọi là `wsl-dashboard` (không phân biệt chữ hoa/thường). Cả hai đều hoạt động.
-
-Để biết thêm thông tin, hãy truy cập [kho lưu trữ cộng đồng WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Cách 3: Biên dịch từ mã nguồn
-
-Đảm bảo bạn đã cài đặt Rust toolchain (Rust 1.92+ hoặc mới hơn).
-
-1. Clone kho lưu trữ:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. Biên dịch và chạy:
-
-   - Phát triển gỡ lỗi:
-
-     ```powershell
-     cargo run
-     ```
-   - Biên dịch phiên bản phát hành tối ưu bằng script xây dựng:
-
-     > Script xây dựng yêu cầu toolchain `x86_64-pc-windows-msvc`.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 Nhóm Cộng đồng Chính thức
 

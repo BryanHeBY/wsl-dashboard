@@ -1,6 +1,6 @@
 ---
 name: Question
-about: Ask the WSL Dashboard developers
+about: Ask the WSL Pilot developers
 title: '[QUESTION] '
 labels: 'question'
 assignees: ''
@@ -8,7 +8,7 @@ assignees: ''
 
 Please keep in mind that this issue tracker should be used for reporting bugs or proposing improvements.
 
-Generally, questions about using the project should be directed to the [discussions](https://github.com/owu/wsl-dashboard/discussions)
+Generally, questions about using the project should be directed to the [discussions](https://github.com/BryanHeBY/wsl-pilot/discussions)
 
 
 It is also possible that your question has already been asked, so please do a quick search of existing issues before submitting.

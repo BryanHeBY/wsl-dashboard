@@ -2,12 +2,12 @@ param([Parameter(Mandatory = $true)][string]$Version, [Parameter(Mandatory = $tr
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
-$zip = Join-Path $repo "target/release/WSLDashboard.$Version.Portable.x64.zip"
-$setup = Join-Path $repo "build/releases/WSLDashboard.$Version.Setup.x64.exe"
+$zip = Join-Path $repo "target/release/WSLPilot.$Version.Portable.x64.zip"
+$setup = Join-Path $repo "build/releases/WSLPilot.$Version.Setup.x64.exe"
 $root = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke'
 $portable = Join-Path $root 'portable'
-# The installer normalizes its destination to an app-named directory.
-$installed = Join-Path $root 'WSL Dashboard'
+$legacyHome = Join-Path $root 'WSL Dashboard'
+$freshHome = Join-Path $env:ProgramFiles 'WSL Pilot'
 $installLog = Join-Path $root 'install.log'
 
 function Assert-PilotBinaries([string]$Directory) {
@@ -21,6 +21,10 @@ function Assert-PilotBinaries([string]$Directory) {
         $built = Join-Path $repo "target/release/$(Split-Path -Leaf $file)"
         if ((Get-FileHash -LiteralPath $file).Hash -ne (Get-FileHash -LiteralPath $built).Hash) {
             throw "Packaged binary does not match this CI build: $file"
+        }
+        $metadata = (Get-Item -LiteralPath $file).VersionInfo
+        if ($metadata.ProductName -ne 'WSL Pilot' -or $metadata.OriginalFilename -ne (Split-Path -Leaf $file)) {
+            throw "Unexpected application branding: $file"
         }
     }
     # Both GUI names must run the new application. /version exits before
@@ -46,20 +50,25 @@ if (-not $InstallerOnly) {
 # Run only on the disposable Windows runner; no task action or daemon is executed.
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $taskName = "WSL Pilot ($sid)"
-function Install-Pilot([string]$Installer) {
+function Install-Pilot([string]$Installer, [string]$Directory = '') {
     # The legacy optional WSL scheduler is separate from the Pilot login task.
-    $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$installed`" /TASKS=`"desktopicon,startmenuicon`" /LOG=`"$installLog`""
+    $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LANG=english /TASKS=`"desktopicon,startmenuicon`" /LOG=`"$installLog`""
+    if ($Directory) { $arguments += " /DIR=`"$Directory`"" }
     $result = Start-Process -FilePath $Installer -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
     if ($result.ExitCode -ne 0) { throw "Test install failed: $Installer ($($result.ExitCode))" }
 }
-function Assert-Shortcuts([string]$Executable) {
+function Get-Shortcuts([string]$Brand) {
     $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
     $startMenu = [Environment]::GetFolderPath('CommonPrograms')
+    Join-Path $desktop "$Brand.lnk"
+    Join-Path $startMenu "$Brand/$Brand.lnk"
+}
+function Assert-Shortcuts([string]$Brand, [string]$Directory, [string]$Executable) {
     $shell = New-Object -ComObject WScript.Shell
-    foreach ($link in @((Join-Path $desktop 'WSL Dashboard.lnk'), (Join-Path $startMenu 'WSL Dashboard/WSL Dashboard.lnk'))) {
+    foreach ($link in (Get-Shortcuts $Brand)) {
         if (-not (Test-Path -LiteralPath $link -PathType Leaf)) { throw "Missing shortcut: $link" }
         $target = $shell.CreateShortcut($link).TargetPath
-        if ($target -ne (Join-Path $installed $Executable)) { throw "Unexpected shortcut target: $target" }
+        if ($target -ne (Join-Path $Directory $Executable)) { throw "Unexpected shortcut target: $target" }
     }
 }
 function Assert-StartupAbsent {
@@ -71,17 +80,29 @@ if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
     throw "A prior task would invalidate this disposable-runner test: $taskName"
 }
 try {
-    Install-Pilot $PreviousSetup
-    Assert-Shortcuts 'wsldashboard.exe'
+    $setupInfo = (Get-Item -LiteralPath $setup).VersionInfo
+    if ($setupInfo.ProductName -ne 'WSL Pilot Setup' -or $setupInfo.ProductVersion -ne (($Version -replace '-.*$', '') + '.0')) {
+        throw 'Unexpected setup branding or version'
+    }
+    Install-Pilot $setup
+    Assert-PilotBinaries $freshHome
+    Assert-Shortcuts 'WSL Pilot' $freshHome 'wsl-pilot-gui.exe'
+    Assert-StartupAbsent
+    $uninstaller = (Get-ChildItem -LiteralPath $freshHome -Filter 'unins*.exe' -File).FullName
+    $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
+    if ($uninstall.ExitCode -ne 0) { throw "Fresh install cleanup failed: $($uninstall.ExitCode)" }
+
+    Install-Pilot $PreviousSetup $legacyHome
+    Assert-Shortcuts 'WSL Dashboard' $legacyHome 'wsldashboard.exe'
     Assert-StartupAbsent
 
-    $cli = Join-Path $installed 'wsl-pilot.exe'
+    $cli = Join-Path $legacyHome 'wsl-pilot.exe'
     & $cli autostart enable
     if ($LASTEXITCODE -ne 0) { throw 'Could not create old-task fixture' }
     & $cli autostart disable
     if ($LASTEXITCODE -ne 0) { throw 'Could not disable old-task fixture' }
     $oldTask = Get-ScheduledTask -TaskName $taskName
-    if ($oldTask.State -ne 'Disabled' -or $oldTask.Actions.Execute -ne (Join-Path $installed 'wsldashboard.exe')) {
+    if ($oldTask.State -ne 'Disabled' -or $oldTask.Actions.Execute -ne (Join-Path $legacyHome 'wsldashboard.exe')) {
         throw 'Legacy task fixture must be disabled and point to the old executable'
     }
 
@@ -89,7 +110,7 @@ try {
     # The real old package and retained task have already been checked above.
     $fixture = Join-Path $root 'linger.rs'
     'fn main() { std::thread::sleep(std::time::Duration::from_secs(120)); }' | Set-Content -LiteralPath $fixture
-    $oldGui = Join-Path $installed 'wsldashboard.exe'
+    $oldGui = Join-Path $legacyHome 'wsldashboard.exe'
     rustc $fixture -o $oldGui
     if ($LASTEXITCODE -ne 0) { throw 'Could not compile old-process fixture' }
     $oldProcess = Start-Process -FilePath $oldGui -WindowStyle Hidden -PassThru
@@ -100,14 +121,22 @@ try {
     } finally {
         if (-not $oldProcess.HasExited) { Stop-Process -InputObject $oldProcess -Force }
     }
-    Assert-PilotBinaries $installed
+    Assert-PilotBinaries $legacyHome
     if ($InstallerOnly) {
         $cliVersion = & $cli --version
         if ($LASTEXITCODE -ne 0 -or $cliVersion -ne "wsl-pilot $Version") {
             throw "Installed CLI version does not match the package: $cliVersion"
         }
     }
-    Assert-Shortcuts 'wsl-pilot-gui.exe'
+    Assert-Shortcuts 'WSL Pilot' $legacyHome 'wsl-pilot-gui.exe'
+    foreach ($link in (Get-Shortcuts 'WSL Dashboard')) {
+        if (Test-Path -LiteralPath $link) { throw "Obsolete shortcut survived upgrade: $link" }
+    }
+    $uninstallEntries = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+        Where-Object { $_.DisplayName -in @('WSL Dashboard', 'WSL Pilot') })
+    if ($uninstallEntries.Count -ne 1 -or $uninstallEntries[0].DisplayName -ne 'WSL Pilot') {
+        throw 'Upgrade left unexpected entries in Windows Installed Apps'
+    }
     $updatedTask = Get-ScheduledTask -TaskName $taskName
     if ($updatedTask.State -ne 'Disabled' -or $updatedTask.Actions.Execute -ne $oldTask.Actions.Execute -or $updatedTask.Actions.Arguments -ne $oldTask.Actions.Arguments) {
         throw 'Upgrade changed the existing disabled task'

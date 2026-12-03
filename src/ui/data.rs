@@ -273,7 +273,7 @@ pub async fn refresh_data(app_handle: slint::Weak<AppWindow>, app_state: Arc<Mut
     tokio::spawn(async move {
         let dashboard = {
             let state = app_state_clone.lock().await;
-            state.wsl_dashboard.clone()
+            state.distro_manager.clone()
         };
         debug!("refresh_data: Triggering initial live WSL sync...");
         let _ = dashboard.refresh_distros().await;
@@ -324,7 +324,7 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
         let lock_timeout = std::time::Duration::from_millis(1000);
         match tokio::time::timeout(lock_timeout, app_state.lock()).await {
             Ok(app_state_lock) => {
-                let mut distros = app_state_lock.wsl_dashboard.get_distros().await;
+                let mut distros = app_state_lock.distro_manager.get_distros().await;
                 debug!("refresh_distros_ui: Found {} installed distributions", distros.len());
                 // Sort by user-defined order from instances.toml
                 let instances_path = crate::config::ConfigManager::get_instances_path();
@@ -342,8 +342,8 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
                 });
                 (
                     distros,
-                    app_state_lock.wsl_dashboard.executor().clone(),
-                    app_state_lock.wsl_dashboard.is_manual_operation(),
+                    app_state_lock.distro_manager.executor().clone(),
+                    app_state_lock.distro_manager.is_manual_operation(),
                 )
             }
             Err(_) => {
@@ -475,7 +475,7 @@ pub async fn refresh_distros_ui(app_handle: slint::Weak<AppWindow>, app_state: A
                 }
                 if found_any {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.state_changed().notify_one();
+                    state.distro_manager.state_changed().notify_one();
                 }
             });
         }
@@ -680,7 +680,7 @@ pub async fn refresh_installable_distros(app_handle: slint::Weak<AppWindow>, app
 
     let result = {
         let app_state = app_state.lock().await;
-        app_state.wsl_dashboard.executor().list_available_distros().await
+        app_state.distro_manager.executor().list_available_distros().await
     };
 
     if result.success {

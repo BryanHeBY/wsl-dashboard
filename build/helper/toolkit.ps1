@@ -205,7 +205,7 @@ function Invoke-Import {
 
 while ($true) {
     Write-Host "`n========================================" -ForegroundColor Cyan
-    Write-Host "       WSL Dashboard Toolkit" -ForegroundColor Cyan
+    Write-Host "       WSL Pilot Toolkit" -ForegroundColor Cyan
     Write-Host "       https://www.wslui.com" -ForegroundColor Cyan
     Write-Host "========================================" -ForegroundColor Cyan
     Write-Host ""

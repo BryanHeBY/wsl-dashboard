@@ -56,7 +56,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 if let Some(op) = manager.get_active_op(&name).await {
@@ -75,7 +75,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 {
                     let lock_timeout = std::time::Duration::from_millis(500);
                     if let Ok(app_state) = tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
-                        let executor = app_state.wsl_dashboard.executor().clone();
+                        let executor = app_state.distro_manager.executor().clone();
                         let instance_config = app_state.config_manager.get_instance_config(&name);
                         let working_dir = instance_config.terminal_dir.clone();
                         let terminal_proxy_enabled = instance_config.terminal_proxy;
@@ -120,7 +120,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 if let Some(op) = manager.get_active_op(&name).await {
@@ -139,7 +139,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 {
                     let lock_timeout = std::time::Duration::from_millis(500);
                     if let Ok(app_state) = tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
-                        let executor = app_state.wsl_dashboard.executor().clone();
+                        let executor = app_state.distro_manager.executor().clone();
                         drop(app_state);
                         let _ = executor.open_distro_folder(&name).await;
                     }
@@ -160,7 +160,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let _ = slint::spawn_local(async move {
                 let manager = {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.clone()
+                    state.distro_manager.clone()
                 };
 
                 if let Some(op) = manager.get_active_op(&name).await {
@@ -240,7 +240,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let _ = slint::spawn_local(async move {
                 let (dashboard, name_str) = {
                     let app_state = as_ptr.lock().await;
-                    (app_state.wsl_dashboard.clone(), name.to_string())
+                    (app_state.distro_manager.clone(), name.to_string())
                 };
 
                 if let Some(op) = dashboard.get_active_op(&name_str).await {
@@ -280,7 +280,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let _ = slint::spawn_local(async move {
                 let (dashboard, name_str) = {
                     let app_state = as_ptr.lock().await;
-                    (app_state.wsl_dashboard.clone(), name.clone())
+                    (app_state.distro_manager.clone(), name.clone())
                 };
 
                 if let Some(op) = dashboard.get_active_op(&name_str).await {
@@ -348,7 +348,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             let _ = slint::spawn_local(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 if let Some(op) = manager.get_active_op(&name).await {
@@ -458,7 +458,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
             tokio::spawn(async move {
                 let manager = {
                     let app_state = as_ptr.lock().await;
-                    app_state.wsl_dashboard.clone()
+                    app_state.distro_manager.clone()
                 };
 
                 if let Some(op) = manager.get_active_op(&name).await {
@@ -538,7 +538,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                     if crate::ui::data::should_refresh_wsl("manual trigger", is_visible) {
                         let dashboard = {
                             let state = as_ptr.lock().await;
-                            state.wsl_dashboard.clone()
+                            state.distro_manager.clone()
                         };
                         let _ = dashboard.refresh_distros().await;
                     }

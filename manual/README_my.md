@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 WSL (Windows Subsystem for Linux) ထိန်းချုပ်မှု Dashboard သစ်၊ စွမ်းဆောင်ရည်မြင့်၊ ပေါ့ပါးပြီး မမ်မိုရီသုံးစွဲမှုနည်းပါးသော။ Rust နှင့် Slint ဖြင့်တည်ဆောက်ထားပြီး အကောင်းဆုံး native အတွေ့အကြုံကို ပေးအပ်ပါသည်။
 
-```diff
-အသိပေးချက်:
-
-- WSL Dashboard ကို Microsoft Store မှတစ်ဆင့် ဖြန့်ဝေခြင်းမပြုပါ။
-- "WSL Dashboard" အမည်ဖြင့် ထိုနေရာတွင် စာရင်းသွင်းထားသော မည်သည့် application မဆို ခွင့်ပြုချက်မရှိဘဲ အတုဖြစ်နိုင်သည်။
-- ဖြစ်နိုင်သော လိမ်လည်မှုများကို ရှောင်ရှားရန် ကျေးဇူးပြု၍ ၎င်းကို ဒေါင်းလုဒ်မလုပ်ပါနှင့်။
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | မြန်မာ | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [�
 
 ## 📦 ထည့်သွင်းမှု လမ်းညွှန်
 
-### နည်းလမ်း 1: ပရောဂျက် ဝဘ်ဆိုက်သို့ သွားရောက်ပါ (အကြံပြုထားသည်)
-
-ကျွန်ုပ်တို့သည် တရားဝင် ဝဘ်ဆိုက်မှ ဒေါင်းလုဒ်လုပ်ရန် အကြံပြုပါသည်၊ ၎င်းသည် ပိုမိုချောမွေ့သော အတွေ့အကြုံအတွက် mirror လင့်ခ်များစွာ ပေးဆောင်ထားသောကြောင့်ဖြစ်သည်:
-
-[ဒေါင်းလုဒ်စာမျက်နှာ](https://www.wslui.com/download/) သို့ သွားကာ သင့်ဒေသအတွက် သင့်လျော်သော mirror ကို ရွေးချယ်ပါ။
-
-### နည်းလမ်း 2: winget မှတစ်ဆင့် ထည့်သွင်းပါ
-
-သင်သည် Windows Package Manager (winget) မှ WSLDashboard ကို တိုက်ရိုက်ထည့်သွင်းနိုင်သည်၊ moniker သို့မဟုတ် package identifier အပြည့်အစုံကို အသုံးပြုနိုင်သည်:
-
-```powershell
-# Search (case-insensitive)
-winget search wsl-dashboard
-# or
-winget search WSLDashboard
-
-# Install (pick one)
-winget install wsl-dashboard
-# or
-winget install Owu.WSLDashboard
-```
-
-> winget package identifier သည် `Owu.WSLDashboard` ဖြစ်ပြီး moniker သည် `wsl-dashboard` ဖြစ်သည် (case-insensitive)။ တစ်ခုခုကိုသုံး၍ရပါသည်။
-
-နောက်ထပ်အချက်အလက်များအတွက် [WinGet community repository](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard) သို့ သွားရောက်ပါ။
-
-### နည်းလမ်း 3: Source Code မှ Build လုပ်ခြင်း
-
-Rust toolchain (Rust 1.92+ သို့မဟုတ် နောက်ဆုံး version) ထည့်သွင်းထားကြောင်း သေချာပါစေ။
-
-1. Repository ကူးယူပါ:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. Build လုပ်ပြီး run ပါ:
-
-   - Development debug:
-
-     ```powershell
-     cargo run
-     ```
-   - Build script ဖြင့် optimize လုပ်ထားသော release version build လုပ်ခြင်း:
-
-     > Build script သည် `x86_64-pc-windows-msvc` toolchain လိုအပ်သည်။
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 တရားဝင့် လူမဆှဲ အုပ့်စု
 

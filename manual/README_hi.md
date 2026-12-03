@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 एक आधुनिक, उच्च-प्रदर्शन, हल्का और कम-मेमोरी वाला WSL (लिनक्स के लिए विंडोज़ सबसिस्टम) इंस्टेंस प्रबंधन डैशबोर्ड। प्रीमियम नेटिव अनुभव के लिए Rust और Slint के साथ बनाया गया।
 
-```diff
-सूचना:
-
-- WSL Dashboard Microsoft Store के माध्यम से वितरित नहीं किया जाता है।
-- वहां "WSL Dashboard" नाम से सूचीबद्ध कोई भी एप्लिकेशन अनधिकृत है और नकली हो सकता है।
-- संभावित घोटालों से बचने के लिए कृपया इसे डाउनलोड न करें।
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | हिन्दी | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [�
 
 ## 📦 इंस्टॉलेशन गाइड
 
-### विकल्प 1: प्रोजेक्ट वेबसाइट पर जाएँ (अनुशंसित)
-
-हम आधिकारिक वेबसाइट पर जाकर डाउनलोड करने की सलाह देते हैं, क्योंकि इसमें सुगम अनुभव के लिए कई मिरर लिंक उपलब्ध हैं:
-
-[डाउनलोड पेज](https://www.wslui.com/download/) पर जाएँ और अपने क्षेत्र के लिए उपयुक्त मिरर चुनें।
-
-### विकल्प 2: winget के माध्यम से इंस्टॉल करें
-
-आप Windows पैकेज मैनेजर (winget) से सीधे WSLDashboard इंस्टॉल कर सकते हैं, मॉनिकर या पूर्ण पैकेज आइडेंटिफ़ायर का उपयोग करके:
-
-```powershell
-# Search (case-insensitive)
-winget search wsl-dashboard
-# or
-winget search WSLDashboard
-
-# Install (pick one)
-winget install wsl-dashboard
-# or
-winget install Owu.WSLDashboard
-```
-
-> winget पैकेज आइडेंटिफ़ायर `Owu.WSLDashboard` है और मॉनिकर `wsl-dashboard` है (केस-इनसेंसिटिव)। दोनों में से कोई भी काम करेगा।
-
-अधिक जानकारी के लिए, [WinGet कम्युनिटी रिपॉजिटरी](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard) पर जाएँ।
-
-### विकल्प 3: स्रोत से निर्माण करें
-
-सुनिश्चित करें कि आपके पास Rust टूलचेन (Rust 1.92+ या नया) स्थापित है।
-
-1. रिपॉजिटरी क्लोन करें:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. निर्माण करें और चलाएँ:
-
-   - विकास के लिए:
-
-     ```powershell
-     cargo run
-     ```
-   - बिल्ड स्क्रिप्ट का उपयोग करके ऑप्टिमाइज्ड रिलीज़ निर्माण करें:
-
-     > बिल्ड स्क्रिप्ट के लिए `x86_64-pc-windows-msvc` टूलचेन की आवश्यकता होती है।
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 आधिकारिक सामुदायिक समूह
 

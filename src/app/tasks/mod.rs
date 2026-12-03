@@ -40,7 +40,7 @@ pub fn spawn_wsl_monitor(app_handle: slint::Weak<AppWindow>, app_state: Arc<Mute
                             if crate::ui::data::should_refresh_wsl("periodic trigger", is_visible) {
                                 let dashboard = {
                                     let state = as_ptr_res.lock().await;
-                                    state.wsl_dashboard.clone()
+                                    state.distro_manager.clone()
                                 };
                                 let _ = dashboard.refresh_distros().await;
                             }
@@ -82,7 +82,7 @@ pub fn spawn_state_listener(app_handle: slint::Weak<AppWindow>, app_state: Arc<M
             {
                 let lock_timeout = std::time::Duration::from_millis(500);
                 let state_changed = match tokio::time::timeout(lock_timeout, app_state.lock()).await {
-                    Ok(state) => state.wsl_dashboard.state_changed().clone(),
+                    Ok(state) => state.distro_manager.state_changed().clone(),
                     Err(_) => {
                         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                         continue;
@@ -113,7 +113,7 @@ pub async fn handle_app_exit(app: &AppWindow, app_state: &Arc<Mutex<AppState>>) 
         trace!("Auto-shutdown on exit is enabled, shutting down WSL...");
         let manager = {
             let state = app_state.lock().await;
-            state.wsl_dashboard.clone()
+            state.distro_manager.clone()
         };
         manager.shutdown_wsl().await;
         trace!("WSL shut down completed");

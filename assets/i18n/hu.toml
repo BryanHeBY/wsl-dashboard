@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Kezdőlap"
@@ -426,7 +426,7 @@ issues = "Problémák (Hibák bejelentése, új funkciók kérése)"
 star = "Ha hasznosnak találta ezt a projektet, hálás lennék, ha hagyna egy csillagot a GitHubon. Az Ön támogatása segít abban, hogy szélesebb közönséghez jussunk el, és ezt mélyen értékelem. Ez a bátorítás motivál arra, hogy továbbra is építsek."
 love = "Szeretetből végzett munka"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nIngyenes és nyílt forráskódú · Vigyázat a nem hivatalos fizetős verziókkal"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nIngyenes és nyílt forráskódú · Vigyázat a nem hivatalos fizetős verziókkal"
 privacy_policy = "Adatvédelmi irányelvek"
 terms_of_service = "Szolgáltatási feltételek"
 

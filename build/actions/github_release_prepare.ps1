@@ -26,7 +26,7 @@ if ($Arch -eq "arm64") {
     $release_dir = "target/release"
 }
 $binaries = @("wsl-pilot-gui.exe", "wsl-pilot.exe", "wsldashboard.exe")
-$portable_zip = "WSLDashboard.$Version.Portable.$Arch.zip"
+$portable_zip = "WSLPilot.$Version.Portable.$Arch.zip"
 
 Push-Location $release_dir
 try {

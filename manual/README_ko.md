@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard 로고" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot 로고" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 현대적이고, 고성능이며, 가볍고, 메모리 사용량이 적은 WSL (Windows Subsystem for Linux) 인스턴스 관리 대시보드입니다. 프리미엄 네이티브 환경을 위해 Rust 및 Slint로 구축되었습니다.
 
-```diff
-알림:
-
-- WSL Dashboard는 Microsoft Store를 통해 배포되지 않습니다.
-- "WSL Dashboard"라는 이름으로 거기에 나열된 모든 애플리케이션은 무단이며 위조되었을 수 있습니다.
-- 사기를 피하려면 다운로드하지 마세요.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | 한국어 | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [�
 
 ## 📦 설치 가이드
 
-### 옵션 1: 프로젝트 웹사이트 방문 (권장)
-
-더 원활한 다운로드 경험을 위해 여러 미러 링크를 제공하는 공식 웹사이트를 방문할 것을 권장합니다:
-
-[다운로드 페이지](https://www.wslui.com/download/)로 이동하여 해당 지역에 맞는 미러를 선택하세요.
-
-### 옵션 2: winget으로 설치
-
-모니커(moniker) 또는 전체 패키지 식별자를 사용하여 Windows 패키지 관리자(winget)에서 직접 WSLDashboard를 설치할 수 있습니다:
-
-```powershell
-# 검색 (대소문자 구분 없음)
-winget search wsl-dashboard
-# 또는
-winget search WSLDashboard
-
-# 설치 (하나를 선택)
-winget install wsl-dashboard
-# 또는
-winget install Owu.WSLDashboard
-```
-
-> winget 패키지 식별자는 `Owu.WSLDashboard`이고 모니커는 `wsl-dashboard`입니다 (대소문자 구분 없음). 둘 다 사용 가능합니다.
-
-자세한 내용은 [WinGet 커뮤니티 리포지토리](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard)를 방문하세요.
-
-### 옵션 3: 소스에서 빌드
-
-Rust 툴체인(Rust 1.92 이상)이 설치되어 있는지 확인하세요.
-
-1. 리포지토리 클론:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. 빌드 및 실행:
-
-   - 개발용:
-
-     ```powershell
-     cargo run
-     ```
-   - 빌드 스크립트를 사용한 최적화된 릴리스 빌드:
-
-     > 빌드 스크립트는 `x86_64-pc-windows-msvc` 툴체인이 필요합니다.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 공식 커뮤니티 그룹
 

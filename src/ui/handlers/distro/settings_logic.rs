@@ -28,7 +28,7 @@ pub async fn perform_save_settings(
     let executor = {
         let lock_timeout = std::time::Duration::from_millis(500);
         match tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
-            Ok(state) => state.wsl_dashboard.executor().clone(),
+            Ok(state) => state.distro_manager.executor().clone(),
             Err(_) => {
                 error!("perform_save_settings: AppState lock timeout");
                 return;

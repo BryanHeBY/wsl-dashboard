@@ -402,7 +402,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
         let as_ptr = as_ptr.clone();
         let _ = slint::spawn_local(async move {
             let state = as_ptr.lock().await;
-            let executor = state.wsl_dashboard.executor().clone();
+            let executor = state.distro_manager.executor().clone();
             drop(state);
 
             let show_upgrade_prompt = |app: slint::Weak<AppWindow>| {
@@ -480,7 +480,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
         tokio::spawn(async move {
             let executor = {
                 let state = as_ptr.lock().await;
-                state.wsl_dashboard.executor().clone()
+                state.distro_manager.executor().clone()
             };
             
             // Execute wsl --shutdown
@@ -503,7 +503,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 }
                 if all_stopped {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.mark_all_distros_stopped().await;
+                    state.distro_manager.mark_all_distros_stopped().await;
                 }
                 
                 let _ = slint::invoke_from_event_loop(move || {

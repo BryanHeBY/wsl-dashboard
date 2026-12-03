@@ -42,7 +42,7 @@ pub fn refresh_mounted_disks(app_handle: slint::Weak<AppWindow>, app_state: Arc<
         // 1. Get the WSL executor to check real mount state
         let executor = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
 
         // 2. Get running distros (cross-locale safe)
@@ -128,7 +128,7 @@ async fn run_shutdown_and_mount(
     // 1. Check if there are running distros
     let executor = {
         let state = as_ptr.lock().await;
-        state.wsl_dashboard.executor().clone()
+        state.distro_manager.executor().clone()
     };
     let running_distros = list_running_distros(&executor).await;
     if running_distros.is_empty() {
@@ -451,7 +451,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 info!("Retrying mount after wsl --shutdown");
                 let executor = {
                     let state = as_ptr.lock().await;
-                    state.wsl_dashboard.executor().clone()
+                    state.distro_manager.executor().clone()
                 };
                 let _ = shutdown_wsl(&executor).await;
                 let result = if params.disk_type == "physical" {

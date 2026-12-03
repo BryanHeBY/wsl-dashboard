@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "首頁"
@@ -426,7 +426,7 @@ issues = "問題回饋 (請求新功能、提交Bug)"
 star = "如果您覺得這個專案對您有所幫助，請在 GitHub 上給我們一顆星。您的支持能讓更多人看見這個專案，我們深表感謝。正是這種鼓勵激發了我持續開發的動力。"
 love = "愛的結晶"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\n免費且開源 · 謹防冒牌收費版本"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\n免費且開源 · 謹防冒牌收費版本"
 privacy_policy = "隱私政策"
 terms_of_service = "服務條款"
 

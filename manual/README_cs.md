@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 Moderní, vysoce výkonný, lehký a na paměť nenáročný panel pro správu instancí WSL (Windows Subsystem for Linux). Postavený s Rust a Slint pro prémiový nativní zážitek.
 
-```diff
-Oznámení:
-
-- WSL Dashboard není distribuován prostřednictvím Microsoft Store.
-- Jakákoli aplikace uvedená tam pod názvem "WSL Dashboard" je neautorizovaná a může být padělaná.
-- Prosím, nestahujte ji, abyste se vyhnuli případným podvodům.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | Čeština | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,57 +115,7 @@ Chcete vidět panel v akci? Navštivte [oficiální web](https://www.wslui.com/)
 
 ## 📦 Instalační příručka
 
-### Možnost 1: Navštivte web projektu (Doporučeno)
-
-Doporučujeme navštívit oficiální webové stránky pro stažení, protože nabízejí několik zrcadlových odkazů pro plynulejší zážitek:
-
-Přejděte na [stránku pro stažení](https://www.wslui.com/download/) a vyberte zrcadlo vhodné pro vaši oblast.
-
-### Možnost 2: Instalace přes winget
-
-Můžete nainstalovat WSLDashboard přímo z Windows Package Manager (winget) pomocí monikeru nebo úplného identifikátoru balíčku:
-
-```powershell
-# Vyhledávání (nezáleží na velikosti písmen)
-winget search wsl-dashboard
-# nebo
-winget search WSLDashboard
-
-# Instalace (vyberte jednu)
-winget install wsl-dashboard
-# nebo
-winget install Owu.WSLDashboard
-```
-
-> Identifikátor balíčku winget je `Owu.WSLDashboard` a moniker je `wsl-dashboard` (nezáleží na velikosti písmen). Oba fungují.
-
-Další informace naleznete v [komunitním repozitáři WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Možnost 3: Sestavení ze zdrojového kódu
-
-Ujistěte se, že máte nainstalovanou sadu nástrojů Rust (Rust 1.92+ nebo novější).
-
-1. Naklonujte repozitář:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   ```
-
-2. Sestavení a spuštění:
-
-   - Pro vývoj:
-
-     ```powershell
-     cargo run
-     ```
-   - Optimalizované produkční sestavení pomocí sestavovacího skriptu:
-
-     > Sestavovací skript vyžaduje sadu nástrojů `x86_64-pc-windows-msvc`.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 Oficiální komunitní skupiny
 

@@ -16,7 +16,7 @@ pub fn handle_immediate_commands(args: &[String]) -> Option<i32> {
     if args.iter().any(|a| a == "/help" || a == "-h" || a == "--help" || a == "/?") {
         crate::utils::system::attach_console();
         println!("");
-        println!("WSL Dashboard v{} ({})", env!("CARGO_PKG_VERSION"), crate::app::PROJECT_WEBSITE);
+        println!("{} v{} ({})", crate::app::APP_NAME, env!("CARGO_PKG_VERSION"), crate::app::PROJECT_WEBSITE);
         println!("Usage: wsl-pilot-gui.exe [options]");
         println!("");
         println!("Options:");

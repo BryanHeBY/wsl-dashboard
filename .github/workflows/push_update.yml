@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   push-update:
+    if: github.repository == 'owu/wsl-dashboard'
     name: Push Update
     runs-on: ubuntu-latest
 

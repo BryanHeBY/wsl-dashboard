@@ -216,7 +216,7 @@ fn spawn_distro_fetch(
     tokio::spawn(async move {
         let executor = {
             let state = app_state.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
         let result = executor.list_distros().await;
         let error = result.error.clone();

@@ -96,7 +96,7 @@ impl WslCompatTask {
         // Get WSL version
         let executor = {
             let state = self.app_state.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
 
         let version_meta = crate::wsl::ops::config::check_wsl_version_support(&executor).await;

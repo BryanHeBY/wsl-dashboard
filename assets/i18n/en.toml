@@ -444,7 +444,7 @@ issues = "Issues (Submit bugs, request new features)"
 star = "If you have found this project useful, I would be grateful if you could leave a star on GitHub. Your endorsement helps it reach a wider audience and is deeply appreciated. It is this encouragement that motivates me to keep building."
 love = "Labor of love"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nFree & open source · Beware of unofficial paid versions"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nFree & open source · Beware of unofficial paid versions"
 privacy_policy = "Privacy Policy"
 terms_of_service = "Terms of Service"
 

@@ -161,7 +161,7 @@ pub async fn resolve_temp_path(
     {
         let executor = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
         let info_res = crate::wsl::ops::info::get_distro_information(&executor, distro_name).await;
         if info_res.success {

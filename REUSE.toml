@@ -1,8 +1,8 @@
 version = 1
-SPDX-PackageName = "wsldashboard"
-SPDX-PackageDownloadLocation = "https://github.com/owu/wsl-dashboard"
-SPDX-PackageInformationUrl = "https://github.com/owu/wsl-dashboard"
-SPDX-PackageComment = "On the license of this package, see the LICENSE file."
+SPDX-PackageName = "wsl-pilot"
+SPDX-PackageDownloadLocation = "https://github.com/BryanHeBY/wsl-pilot"
+SPDX-PackageInformationUrl = "https://github.com/BryanHeBY/wsl-pilot"
+SPDX-PackageComment = "WSL Pilot is a fork of WSL Dashboard (https://github.com/owu/wsl-dashboard). See LICENSE."
 
 [[annotations]]
 path = [".github/**", ".gitignore", "assets/**", "build/**", "manual/**", "Cargo.lock", "rust-toolchain.toml", "README.md", "Cargo.toml", "LICENSE"]

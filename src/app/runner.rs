@@ -53,7 +53,7 @@ pub async fn run_app(config_manager: ConfigManager, logging_system: LoggingSyste
         tokio::spawn(async move {
             let executor = {
                 let state = state_clone.lock().await;
-                state.wsl_dashboard.executor().clone()
+                state.distro_manager.executor().clone()
             };
             let meta = crate::wsl::ops::config::check_wsl_version_support(&executor).await;
             if meta.detection_failed {
@@ -105,7 +105,7 @@ pub async fn run_app(config_manager: ConfigManager, logging_system: LoggingSyste
     app.global::<AppInfo>().set_is_packaged_install(crate::app::update_installer::is_packaged_install());
     app.global::<AppInfo>().set_project_repository(PROJECT_REPOSITORY.into());
     app.global::<AppInfo>().set_issues_url(format!("{}{}", PROJECT_REPOSITORY, GITHUB_ISSUES).into());
-    app.global::<AppInfo>().set_donate_url(format!("{}{}", crate::app::PROJECT_WEBSITE, crate::app::DONATE_URI).into());
+    app.global::<AppInfo>().set_donate_url(format!("{}{}", crate::app::UPSTREAM_WEBSITE, crate::app::DONATE_URI).into());
 
     // 4. Initialize system tray
     if let Err(e) = crate::app::tray::SystemTray::initialize(app.as_weak(), !is_silent_mode) {

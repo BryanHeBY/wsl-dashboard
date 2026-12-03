@@ -23,8 +23,8 @@ pub fn run_move_process(
 
         let dashboard = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.mark_distro_stopped(&source_name).await;
-            state.wsl_dashboard.clone()
+            state.distro_manager.mark_distro_stopped(&source_name).await;
+            state.distro_manager.clone()
         };
         dashboard.set_manual_operation(true);
 
@@ -165,7 +165,7 @@ async fn move_wsl1(
     let export_result = {
         let dashboard = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.clone()
+            state.distro_manager.clone()
         };
         dashboard.export_distro(source_name, &temp_file_str).await
     };
@@ -192,7 +192,7 @@ async fn move_wsl1(
     let unregister_result = {
         let executor = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
         executor.execute_command(&["--unregister", source_name]).await
     };
@@ -212,7 +212,7 @@ async fn move_wsl1(
     let import_result = {
         let dashboard = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.clone()
+            state.distro_manager.clone()
         };
         dashboard.import_distro(target_name, target_path, &temp_file_str).await
     };
@@ -231,7 +231,7 @@ async fn move_wsl1(
     let verify_result = {
         let executor = {
             let state = as_ptr.lock().await;
-            state.wsl_dashboard.executor().clone()
+            state.distro_manager.executor().clone()
         };
         executor.execute_command(&["-l", "-v"]).await
     };

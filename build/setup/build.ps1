@@ -10,7 +10,7 @@ param(
     [switch]$Hash
 )
 
-# WSL Dashboard Installer Build Script
+# WSL Pilot installer build script
 
 # Read version from Cargo.toml if not provided
 if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -28,7 +28,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 # Strip pre-release suffix (e.g. "0.10.0-alpha.1" -> "0.10.0") for version info fields
 $numericVersion = $VERSION -replace '-.*$', ''
 
-$APP_NAME = "wsldashboard"
+$APP_NAME = "WSL Pilot"
 
 Write-Host "--- Starting Build Process for $APP_NAME v$VERSION ($Arch) ---" -ForegroundColor Cyan
 
@@ -83,7 +83,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$INSTALLER_PATH = Join-Path $PSScriptRoot "..\..\build\releases\WSLDashboard.$VERSION.Setup.$Arch.exe"
+$INSTALLER_PATH = Join-Path $PSScriptRoot "..\..\build\releases\WSLPilot.$VERSION.Setup.$Arch.exe"
 $ABS_PATH = Resolve-Path $INSTALLER_PATH
 
 Write-Host "--- Success! Installer generated at: $ABS_PATH ---" -ForegroundColor Green

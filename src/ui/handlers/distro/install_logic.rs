@@ -32,8 +32,8 @@ pub async fn perform_install(
         match tokio::time::timeout(lock_timeout, as_ptr.lock()).await {
             Ok(state) => {
                 // Get a snapshot of distros for conflict check (using async to avoid deadlock)
-                let distros = state.wsl_dashboard.get_distros().await;
-                (Arc::new(state.wsl_dashboard.clone()), state.wsl_dashboard.executor().clone(), state.config_manager.clone(), distros)
+                let distros = state.distro_manager.get_distros().await;
+                (Arc::new(state.distro_manager.clone()), state.distro_manager.executor().clone(), state.config_manager.clone(), distros)
             },
             Err(_) => {
                 error!("perform_install: Failed to acquire AppState lock within 3s");

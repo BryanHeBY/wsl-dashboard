@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Balay"
@@ -426,7 +426,7 @@ issues = "Mga Isyu (I-submit ang bugs, paghangyo ug bag-ong features)"
 star = "Kung nakita nimo nga mapuslanon kini nga proyekto, mahal nga biyaan ug star sa GitHub. Ang imong pag-ila makatabang niini nga maabot ang mas halapad nga mamiminaw ug dako ang among pasalamat. Kini nga pagdasig maoy nagpalihok kanako sa pagpadayon sa pagtukod."
 love = "Gugma sa pagtrabaho"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nLibre ug open source · Pagbantay sa dili opisyal nga mga bersyon nga nagbayad"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nLibre ug open source · Pagbantay sa dili opisyal nga mga bersyon nga nagbayad"
 privacy_policy = "Polisiya sa Pagkapribado"
 terms_of_service = "Mga Termino sa Serbisyo"
 

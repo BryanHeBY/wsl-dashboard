@@ -284,7 +284,7 @@ pub fn setup(app: &AppWindow, app_handle: slint::Weak<AppWindow>, app_state: Arc
                 }
 
                 let state = as_ptr.lock().await;
-                (state.wsl_dashboard.clone(), app.get_selected_install_distro().to_string())
+                (state.distro_manager.clone(), app.get_selected_install_distro().to_string())
             } else {
                 return;
             };

@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logo" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logo" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 Una dashboard moderna, ad alte prestazioni, leggera e con basso consumo di memoria per la gestione delle istanze WSL (Windows Subsystem for Linux). Creata con Rust e Slint per un'esperienza nativa premium.
 
-```diff
-Avviso:
-
-- WSL Dashboard non è distribuito tramite Microsoft Store.
-- Qualsiasi applicazione elencata lì con il nome "WSL Dashboard" non è autorizzata e potrebbe essere contraffatta.
-- Si prega di non scaricarlo per evitare potenziali truffe.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | Italiano | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | [Íslenska](./README_is.md) | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ Vuoi vedere la dashboard in azione? Visita il [sito ufficiale](https://www.wslui
 
 ## 📦 Guida all'Installazione
 
-### Opzione 1: Visita il sito web del progetto (Consigliato)
-
-Consigliamo di visitare il sito web ufficiale per il download, poiché offre molteplici collegamenti mirror per un'esperienza più fluida:
-
-Vai alla [pagina di Download](https://www.wslui.com/download/) e scegli il mirror adatto alla tua regione.
-
-### Opzione 2: Installa tramite winget
-
-Puoi installare WSLDashboard direttamente dal Windows Package Manager (winget), utilizzando il moniker o l'identificatore completo del pacchetto:
-
-```powershell
-# Cerca (senza distinzione maiuscole/minuscole)
-winget search wsl-dashboard
-# oppure
-winget search WSLDashboard
-
-# Installa (scegli uno)
-winget install wsl-dashboard
-# oppure
-winget install Owu.WSLDashboard
-```
-
-> L'identificatore del pacchetto winget è `Owu.WSLDashboard` e il moniker è `wsl-dashboard` (senza distinzione maiuscole/minuscole). Entrambi funzionano.
-
-Per maggiori informazioni, visita il [repository della community WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Opzione 3: Compila dai sorgenti
-
-Assicurati di avere installato la toolchain Rust (Rust 1.92+ o successivo).
-
-1. Clona il repository:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. Compila ed esegui:
-
-   - Per lo sviluppo:
-
-     ```powershell
-     cargo run
-     ```
-   - Crea una build di rilascio ottimizzata tramite lo script:
-
-     > Lo script di build richiede la toolchain `x86_64-pc-windows-msvc`.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 Gruppi Ufficiali della Community
 

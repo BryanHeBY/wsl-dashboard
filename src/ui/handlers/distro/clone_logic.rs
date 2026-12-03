@@ -18,7 +18,7 @@ pub async fn perform_clone(
     let _guard = crate::ui::data::BusyGuard::new();
     {
         let state = as_ptr.lock().await;
-        state.wsl_dashboard.mark_distro_stopped(&source_name).await;
+        state.distro_manager.mark_distro_stopped(&source_name).await;
     }
     // Synchronously upgrade and set initial status to prevent UI lag
     if let Some(app) = ah_clone.upgrade() {
@@ -31,7 +31,7 @@ pub async fn perform_clone(
     // 1. Get executor and dashboard info without holding the lock during await
     let (executor, dashboard) = {
         let state = as_ptr.lock().await;
-        (state.wsl_dashboard.executor().clone(), state.wsl_dashboard.clone())
+        (state.distro_manager.executor().clone(), state.distro_manager.clone())
     };
 
     let distro_info = crate::wsl::ops::info::get_distro_information(&executor, &source_name).await;
@@ -274,7 +274,7 @@ pub async fn perform_clone(
         let export_result = {
             let dashboard = {
                 let state = as_ptr.lock().await;
-                state.wsl_dashboard.clone()
+                state.distro_manager.clone()
             };
             info!("WSL1/Fallback Clone: exporting source '{}' to temp file '{}'...", source_name, temp_file_str);
             dashboard.export_distro(&source_name, &temp_file_str).await
@@ -312,7 +312,7 @@ pub async fn perform_clone(
         let import_result = {
             let dashboard = {
                 let state = as_ptr.lock().await;
-                state.wsl_dashboard.clone()
+                state.distro_manager.clone()
             };
             info!("WSL1/Fallback Clone: importing as '{}' to '{}'...", target_name, target_path);
             dashboard.import_distro(&target_name, &target_path, &temp_file_str).await

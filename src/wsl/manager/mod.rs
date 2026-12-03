@@ -13,7 +13,7 @@ use crate::wsl::models::{WslDistro, WslCommandResult, WslStatus};
 
 // WSL state manager, responsible for managing and monitoring the status of WSL subsystems
 #[derive(Clone)]
-pub struct WslDashboard {
+pub struct DistroManager {
     // WSL command executor, responsible for executing actual WSL commands
     executor: WslCommandExecutor,
     // List of currently installed WSL subsystems, using Mutex for concurrent safety
@@ -32,7 +32,7 @@ pub struct WslDashboard {
     last_command_ok: Arc<std::sync::atomic::AtomicBool>,
 }
 
-impl WslDashboard {
+impl DistroManager {
     pub fn new(initial_distros: Vec<WslDistro>) -> Self {
         Self {
             executor: WslCommandExecutor::new(),
@@ -241,7 +241,7 @@ impl WslDashboard {
     }
 }
 
-impl Default for WslDashboard {
+impl Default for DistroManager {
     fn default() -> Self {
         Self::new(Vec::new())
     }

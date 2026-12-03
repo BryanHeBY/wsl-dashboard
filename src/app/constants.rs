@@ -5,18 +5,20 @@
 #[allow(dead_code)]
 pub const APP_NAME: &str = "WSL Pilot";
 #[allow(dead_code)]
-pub const APP_ID: &str = "wsldashboard";
+pub const APP_ID: &str = "wsl-pilot";
 #[allow(dead_code)]
 pub const COMPANY_NAME: &str = APP_NAME;
 #[allow(dead_code)]
-pub const LEGAL_COPYRIGHT: &str = "2026 WSL Dashboard. All rights reserved.";
-
-
-#[allow(dead_code)]
-pub const PROJECT_REPOSITORY: &str = "https://github.com/owu/wsl-dashboard";
+pub const LEGAL_COPYRIGHT: &str = "2026 WSL Dashboard and WSL Pilot contributors";
 
 #[allow(dead_code)]
-pub const PROJECT_WEBSITE: &str = "https://www.wslui.com";
+pub const PROJECT_REPOSITORY: &str = "https://github.com/BryanHeBY/wsl-pilot";
+
+#[allow(dead_code)]
+pub const PROJECT_WEBSITE: &str = PROJECT_REPOSITORY;
+
+#[allow(dead_code)]
+pub const UPSTREAM_WEBSITE: &str = "https://www.wslui.com";
 
 #[allow(dead_code)]
 pub const GITHUB_ISSUES: &str = "/issues";
@@ -25,7 +27,7 @@ pub const GITHUB_ISSUES: &str = "/issues";
 pub const GITHUB_RELEASES: &str = "/releases";
 
 #[allow(dead_code)]
-pub const DOWNLOAD_URI: &str = "/download/";
+pub const DOWNLOAD_URI: &str = GITHUB_RELEASES;
 
 #[allow(dead_code)]
 pub const DONATE_URI: &str = "/donate/";

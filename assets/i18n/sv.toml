@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Hem"
@@ -426,7 +426,7 @@ issues = "Ärenden (Rapportera fel, begär funktioner)"
 star = "Om du har funnit det här projektet användbart skulle jag vara tacksam om du ville ge det en stjärna på GitHub. Ditt stöd hjälper det att nå en bredare publik och uppskattas djupt. Det är denna uppmuntran som motiverar mig att fortsätta bygga."
 love = "Ett kärleksarbete"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nGratis och öppen källkod · Var försiktig med inofficiella betalversioner"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nGratis och öppen källkod · Var försiktig med inofficiella betalversioner"
 privacy_policy = "Integritetspolicy"
 terms_of_service = "Användarvillkor"
 

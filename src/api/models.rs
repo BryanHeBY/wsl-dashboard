@@ -3,17 +3,26 @@
 
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct ReleaseData {
     pub version: String,
     pub release_date: String,
-    /// Installer download URL template containing {version} / {arch};
-    /// empty when the legacy endpoint does not provide it.
-    #[serde(default)]
     pub installer: String,
-    /// Download page URL; empty when the legacy endpoint does not provide it.
-    #[serde(default)]
     pub download_url: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GitHubRelease {
+    pub tag_name: String,
+    pub draft: bool,
+    pub prerelease: bool,
+    pub published_at: Option<String>,
+    pub assets: Vec<GitHubReleaseAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GitHubReleaseAsset {
+    pub name: String,
 }
 
 // 1. wslui_helper_about data structure

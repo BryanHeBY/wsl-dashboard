@@ -113,7 +113,7 @@ pub fn init_logging(log_dir: &str, level_num: u8, timezone_str: &str) -> Logging
     // Use current local date for the initial filename
     let now = chrono::Utc::now().with_timezone(&offset);
     let date_str = now.format("%Y-%m-%d").to_string();
-    let filename_prefix = format!("wsl-dashboard.{}", date_str);
+    let filename_prefix = format!("wsl-pilot.{}", date_str);
     
     // Terminal output
     let stdout_layer = fmt::layer()
@@ -184,7 +184,7 @@ fn spawn_rotation_thread(
                 // Date has changed (forward), perform rotation
                 if let Ok(current_dir) = log_dir.lock() {
                     let date_str = now.format("%Y-%m-%d").to_string();
-                    let filename_prefix = format!("wsl-dashboard.{}", date_str);
+                    let filename_prefix = format!("wsl-pilot.{}", date_str);
                     
                     let file_appender = RollingFileAppender::builder()
                         .rotation(tracing_appender::rolling::Rotation::NEVER)
@@ -243,7 +243,7 @@ impl LoggingSystem {
         // Re-create appender immediately
         let now = chrono::Utc::now().with_timezone(&self.timezone_offset);
         let date_str = now.format("%Y-%m-%d").to_string();
-        let filename_prefix = format!("wsl-dashboard.{}", date_str);
+        let filename_prefix = format!("wsl-pilot.{}", date_str);
 
         let file_appender = RollingFileAppender::builder()
             .rotation(tracing_appender::rolling::Rotation::NEVER)
@@ -286,12 +286,11 @@ pub fn cleanup_expired_logs(log_dir: &str, log_days: u8) {
             let path = entry.path();
             if path.is_file() {
                 if let Some(file_name) = path.file_name().and_then(|s| s.to_str()) {
-                    // Pattern: wsl-dashboard.YYYY-MM-DD.log
-                    if file_name.starts_with("wsl-dashboard.") && file_name.ends_with(".log") {
-                        let date_part = file_name
-                            .trim_start_matches("wsl-dashboard.")
-                            .trim_end_matches(".log");
-                        
+                    if let Some(date_part) = file_name
+                        .strip_prefix("wsl-pilot.")
+                        .or_else(|| file_name.strip_prefix("wsl-dashboard."))
+                        .and_then(|name| name.strip_suffix(".log"))
+                    {
                         if let Ok(file_date) = chrono::NaiveDate::parse_from_str(date_part, "%Y-%m-%d") {
                             if file_date <= expiration_date {
                                 tracing::info!("Deleting expired log file: {:?}", file_name);

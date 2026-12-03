@@ -22,9 +22,9 @@ pub struct UpdateProgress {
     pub speed_text: String,
 }
 
-fn installer_file_name(version: &str, arch: &str) -> String {
+pub fn installer_file_name(version: &str, arch: &str) -> String {
     format!(
-        "WSLDashboard.{}.Setup.{}.exe",
+        "WSLPilot.{}.Setup.{}.exe",
         version.trim_start_matches('v'),
         arch
     )
@@ -124,7 +124,7 @@ pub async fn validate_installer(path: &Path, bytes: u64) -> Result<(), String> {
 }
 
 pub fn launch_silent_install(installer: &Path) -> Result<(), String> {
-    let log_path = std::env::temp_dir().join("wsldashboard_update.log");
+    let log_path = std::env::temp_dir().join("wsl-pilot_update.log");
     let log_arg = format!("/LOG=\"{}\"", log_path.display());
 
     crate::utils::system::run_command_with_elevation(
@@ -170,8 +170,8 @@ pub fn is_packaged_install() -> bool {
 }
 
 /// Remove stale installers from %TEMP%:
-/// - `WSLDashboard.*.Setup.*.exe` older than 7 days
-/// - `WSLDashboard.*.Setup.*.exe.part` older than 1 day
+/// - `WSLPilot.*.Setup.*.exe` older than 7 days
+/// - `WSLPilot.*.Setup.*.exe.part` older than 1 day
 pub fn cleanup_stale_installers() {
     let dir = std::env::temp_dir();
     let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -183,7 +183,9 @@ pub fn cleanup_stale_installers() {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if !name.starts_with("WSLDashboard.") || !name.contains(".Setup.") {
+        if !(name.starts_with("WSLPilot.") || name.starts_with("WSLDashboard."))
+            || !name.contains(".Setup.")
+        {
             continue;
         }
 

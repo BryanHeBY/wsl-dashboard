@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">WSL Pilot</title>
+  <desc id="desc">A penguin in a navy flight helmet and blue goggles peeks through a four-pane window.</desc>
+  <defs>
+    <clipPath id="window">
+      <rect x="23" y="23" width="210" height="210" rx="36"/>
+    </clipPath>
+    <path id="penguin-shape" d="M-155 176c14-35 33-61 48-91 15-29 11-56 8-83-5-39 3-68 23-87 18-17 43-26 74-26 44 0 78 19 94 54 18 38 14 75 15 112 1 44 6 86 18 124H-155z"/>
+    <clipPath id="penguin">
+      <use href="#penguin-shape"/>
+    </clipPath>
+  </defs>
+
+  <rect x="9" y="9" width="238" height="238" rx="50" fill="#173A5A"/>
+  <g clip-path="url(#window)">
+    <rect x="23" y="23" width="210" height="210" fill="#C4DEEA"/>
+    <path d="M128 23v210M23 128h210" fill="none" stroke="#98BFD1" stroke-width="7"/>
+
+    <g transform="translate(106 139) rotate(25) scale(.83)">
+      <use href="#penguin-shape" fill="#294D70"/>
+      <g clip-path="url(#penguin)">
+        <path fill="#FFF0D7" d="M0 0c-18-26-42-38-63-26-21 13-25 39-23 64 3 27-6 52-22 80-12 23-23 44-26 67h247c-13-43-17-80-18-118-1-27 2-53-12-75-11-19-28-25-46-18C22-21 10-13 0 0z"/>
+        <path fill="#102D4A" d="M-129-131h254V10c-9 18-25 25-36 12-9-13-14-30-30-43C42-36 22-45 0-46c-26-1-47 8-63 22-19 16-24 34-34 46-10 13-23 3-32-7z"/>
+        <g transform="translate(0 -9)">
+          <path d="M-99 11C-96 52-69 92-33 97S25 101 43 97C74 90 96 45 104 13" fill="none" stroke="#102D4A" stroke-width="8.5" stroke-linecap="round"/>
+          <g fill="#355771">
+            <circle cx="-99" cy="11" r="4.8"/>
+            <circle cx="104" cy="13" r="4.8"/>
+          </g>
+          <rect x="38" y="92" width="13" height="10" rx="3" transform="rotate(-13 44.5 97)" fill="#58788E" stroke="#102D4A" stroke-width="3"/>
+        </g>
+      </g>
+      <path d="M-15-67h30" fill="none" stroke="#4D91A9" stroke-width="10" stroke-linecap="round"/>
+      <g fill="#82C8D3" stroke="#08243F" stroke-width="5">
+        <rect x="-66" y="-85" width="52" height="34" rx="13"/>
+        <rect x="14" y="-85" width="52" height="34" rx="13"/>
+      </g>
+      <g fill="#102D4A">
+        <circle cx="-38" cy="11" r="10.5"/>
+        <circle cx="38" cy="11" r="10.5"/>
+      </g>
+      <g fill="#EDA78F">
+        <ellipse cx="-57" cy="32" rx="14" ry="8"/>
+        <ellipse cx="57" cy="32" rx="14" ry="8"/>
+      </g>
+      <path fill="#F4A14D" d="M-22 28c1-10 11-14 22-14s21 4 22 14C21 39 11 46 0 46s-21-7-22-18z"/>
+      <path d="M-13 28q13 13 26 0" fill="none" stroke="#754529" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

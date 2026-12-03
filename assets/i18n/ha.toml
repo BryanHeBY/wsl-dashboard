@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Gida"
@@ -426,7 +426,7 @@ issues = "Matsaloli (Ba da rahoton bugs, neman sabbin fasalulluka)"
 star = "Idan ka ga wannan shirin yana da amfani, zan yi godiya idan ka bar taurari a GitHub. Shawarar ka taimaka wajen isa ga ƙarin masu sauraro kuma ana matukar godiya. Shi ne wannan ƙarfafawa ne ya sanya ni ci gaba da gina."
 love = "Aikin ƙauna"
 license = "Lasisi na GPL-3.0"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nKyauta & buɗaɗɗen tushe · Ka lura da sigar biyan kuɗi ba ta hukuma ba"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nKyauta & buɗaɗɗen tushe · Ka lura da sigar biyan kuɗi ba ta hukuma ba"
 privacy_policy = "Manufar sirri"
 terms_of_service = "Sharuɗɗan sabis"
 

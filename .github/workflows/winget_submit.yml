@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   submit-to-winget:
+    if: github.repository == 'owu/wsl-dashboard'
     name: Submit to winget-pkgs
     runs-on: windows-latest
 

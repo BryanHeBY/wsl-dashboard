@@ -1,7 +1,7 @@
-; WSL Dashboard Inno Setup Script
-; Version: 0.8.0
+; WSL Pilot installer
 
-#define AppName "WSL Dashboard"
+#define AppName "WSL Pilot"
+#define LegacyAppName "WSL Dashboard"
 #ifndef AppVersion
   #define AppVersion "0.8.0"
 #endif
@@ -16,8 +16,9 @@
 #ifndef ExeSourceDir
   #define ExeSourceDir "..\..\target\release"
 #endif
-#define AppPublisher "https://github.com/owu"
-#define AppURL "https://www.wslui.com"
+#define AppPublisher "WSL Pilot contributors"
+#define AppURL "https://github.com/BryanHeBY/wsl-pilot"
+#define UpstreamURL "https://www.wslui.com"
 #define AppExeName "wsl-pilot-gui.exe"
 #define LegacyAppExeName "wsldashboard.exe"
 #define AppId "{{5CCAB770-FE6B-4A69-9486-74C5D24D3860}}"
@@ -32,13 +33,15 @@ AppVerName={#AppName}
 AppPublisher={#AppPublisher}
 AppSupportURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
-VersionInfoCompany=WSL Dashboard
-VersionInfoCopyright=2026 WSL Dashboard. All rights reserved.
-VersionInfoDescription=https://github.com/owu/wsl-dashboard
-VersionInfoProductName=WSL Dashboard Setup
+UsePreviousAppDir=yes
+VersionInfoCompany={#AppName}
+VersionInfoCopyright=2026 WSL Dashboard and WSL Pilot contributors
+VersionInfoDescription={#AppName} Setup
+VersionInfoProductName={#AppName} Setup
 VersionInfoProductVersion={#AppVersionNumeric}.0
 VersionInfoVersion={#AppVersionNumeric}.0
 DefaultGroupName={#AppName}
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 ; Set to 64-bit installation mode to install to C:\Program Files by default instead of (x86)
@@ -54,7 +57,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Per-user installs are no longer supported, so no command-line privilege override.
 PrivilegesRequired=admin
 OutputDir=..\..\build\releases
-OutputBaseFilename=WSLDashboard.{#AppVersion}.Setup.{#Arch}
+OutputBaseFilename=WSLPilot.{#AppVersion}.Setup.{#Arch}
 SetupIconFile=..\..\assets\logo\logo.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
@@ -63,6 +66,7 @@ SolidCompression=yes
 WizardStyle=modern
 ; Custom wizard image: large image on the left (welcome/finish page), recommended size 164x314
 WizardImageFile=..\..\assets\setup\wizard_image.png
+WizardSmallImageFile=..\..\assets\logo\logo.png
 ; Allow overwriting existing installation
 DirExistsWarning=no
 
@@ -149,10 +153,10 @@ Name: "{group}"; Tasks: startmenuicon
 [Icons]
 ; Program shortcut in start menu directory (created based on task)
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startmenuicon
-; Visit website (ensures folder is not automatically merged in Windows 11)
+; Project website shortcut
 Name: "{group}\{cm:VisitWebsite}"; Filename: "{#AppURL}"; Tasks: startmenuicon
 ; Uninstall shortcut in start menu directory (created with program shortcut)
-Name: "{group}\{cm:UninstallerName,{#AppName}}"; Filename: "{uninstallexe}"; Parameters: "/SILENT"; IconFilename: "{sys}\shell32.dll"; IconIndex: 31; Tasks: startmenuicon
+Name: "{group}\{cm:UninstallerName,{#AppName}}"; Filename: "{uninstallexe}"; Parameters: "/SILENT"; IconFilename: "{app}\{#AppExeName}"; Tasks: startmenuicon
 ; Desktop shortcut (optional task)
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
@@ -184,10 +188,11 @@ function SendMessage(hWnd: HWND; Msg: UINT; wParam: LongInt; lParam: LongInt): L
   external 'SendMessageW@user32.dll stdcall';
 
 const
-  PRIVACY_POLICY_URL = APP_URL + '/privacy/';
-  TERMS_OF_SERVICE_URL = APP_URL + '/terms/';
+  PRIVACY_POLICY_URL = '{#UpstreamURL}/privacy/';
+  TERMS_OF_SERVICE_URL = '{#UpstreamURL}/terms/';
 
 var
+  LegacyBrandUpgrade: Boolean;
   ShouldCleanup: Boolean;
   CleanupCheckBox: TNewCheckBox;
   SchedulerNote1, SchedulerNote2, SchedulerNote3: TNewStaticText;
@@ -400,7 +405,28 @@ begin
   end;
 end;
 
-// Directory safety check: auto-append "\WSL Dashboard" if the last segment is not the app name
+function IsLegacyBrandUpgrade(): Boolean;
+var
+  PreviousName: String;
+begin
+  Result := RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
+    ExpandConstant('{#AppId}') + '_is1', 'DisplayName', PreviousName) and
+    (CompareText(PreviousName, '{#LegacyAppName}') = 0);
+end;
+
+procedure RemoveLegacyShortcuts();
+var
+  OldGroup: String;
+begin
+  OldGroup := ExpandConstant('{commonprograms}\{#LegacyAppName}');
+  DeleteFile(ExpandConstant('{autodesktop}\{#LegacyAppName}.lnk'));
+  DeleteFile(OldGroup + '\{#LegacyAppName}.lnk');
+  DeleteFile(OldGroup + '\' + CustomMessage('VisitWebsite') + '.url');
+  DeleteFile(OldGroup + '\' + FmtMessage(CustomMessage('UninstallerName'), ['{#LegacyAppName}']) + '.lnk');
+  RemoveDir(OldGroup);
+end;
+
+// Fresh installs use the new directory name. Earlier installs keep their path.
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   SelectedDir: String;
@@ -431,8 +457,8 @@ begin
     else
       LastSegment := SelectedDir;
 
-    // If the last directory segment is not "WSL Dashboard", append it
-    if CompareText(LastSegment, '{#AppName}') <> 0 then
+    if (CompareText(LastSegment, '{#AppName}') <> 0) and
+       (CompareText(LastSegment, '{#LegacyAppName}') <> 0) then
     begin
       SelectedDir := SelectedDir + '\{#AppName}';
       WizardForm.DirEdit.Text := SelectedDir;
@@ -459,6 +485,9 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
+    if LegacyBrandUpgrade then
+      RemoveLegacyShortcuts();
+
     // Execute initialization if installing in admin mode and user checked create scheduler task
     if IsAdminInstallMode and WizardIsTaskSelected('createscheduler') then
     begin
@@ -765,6 +794,7 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
+  LegacyBrandUpgrade := IsLegacyBrandUpgrade();
 
   // Check if application is running, auto-terminate if found
   if IsAppRunning() then

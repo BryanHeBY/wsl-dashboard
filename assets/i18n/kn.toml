@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "ಮುಖಪುಟ"
@@ -426,7 +426,7 @@ issues = "ಸಮಸ್ಯೆಗಳು (ದೋಷಗಳನ್ನು ಸಲ್ಲ�
 star = "ನಿಮಗೆ ಈ ಪ್ರಾಜೆಕ್ಟ್ ಉಪಯುಕ್ತವೆನಿಸಿದರೆ, GitHub ನಲ್ಲಿ ನಕ್ಷತ್ರ ನೀಡಲು ನಾನು ಕೃತಜ್ಞನಾಗಿರುತ್ತೇನೆ. ನಿಮ್ಮ ಬೆಂಬಲವು ವ್ಯಾಪಕ ಪ್ರೇಕ್ಷಕರನ್ನು ತಲುಪಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ."
 love = "ಪ್ರೀತಿಯ ಶ್ರಮ"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nಉಚಿತ ಮತ್ತು ಮುಕ್ತ ಮೂಲ · ಅನಧಿಕೃತ ಪಾವತಿ ಆವೃತ್ತಿಗಳಿಂದ ಎಚ್ಚರದಿಂದಿರಿ"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nಉಚಿತ ಮತ್ತು ಮುಕ್ತ ಮೂಲ · ಅನಧಿಕೃತ ಪಾವತಿ ಆವೃತ್ತಿಗಳಿಂದ ಎಚ್ಚರದಿಂದಿರಿ"
 privacy_policy = "ಗೌಪ್ಯತಾ ನೀತಿ"
 terms_of_service = "ಸೇವಾ ನಿಯಮಗಳು"
 

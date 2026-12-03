@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "홈"
@@ -426,7 +426,7 @@ issues = "문제 보고 (버그 제보, 새로운 기능 요청)"
 star = "이 프로젝트가 유용하다고 생각하셨다면 GitHub에서 별을 남겨주시면 감사하겠습니다. 여러분의 지지는 더 많은 사람들에게 다가가는 데 도움이 되며 깊이 감사드리고 있습니다. 이러한 격려가 제가 계속해서 개발할 수 있는 동기가 됩니다."
 love = "사랑의 결실"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\n무료 및 오픈 소스 · 비공식 유료 버전에 주의하십시오"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\n무료 및 오픈 소스 · 비공식 유료 버전에 주의하십시오"
 privacy_policy = "개인정보 처리방침"
 terms_of_service = "서비스 약관"
 

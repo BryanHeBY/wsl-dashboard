@@ -4,10 +4,10 @@
 #[path = "src/app/constants.rs"]
 mod constants;
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use toml::Value;
-use std::collections::HashSet;
 
 fn main() {
     slint_build::compile("src/ui/app.slint").expect("Slint compilation failed");
@@ -18,8 +18,10 @@ fn main() {
 
     // Read Cargo.toml to get custom 'expire' field
     let cargo_toml_path = Path::new("Cargo.toml");
-    let cargo_toml_content = fs::read_to_string(cargo_toml_path).expect("Failed to read Cargo.toml");
-    let cargo_toml: Value = toml::from_str(&cargo_toml_content).expect("Failed to parse Cargo.toml");
+    let cargo_toml_content =
+        fs::read_to_string(cargo_toml_path).expect("Failed to read Cargo.toml");
+    let cargo_toml: Value =
+        toml::from_str(&cargo_toml_content).expect("Failed to parse Cargo.toml");
 
     let mut expire_time = cargo_toml
         .get("package")
@@ -34,58 +36,50 @@ fn main() {
             .duration_since(std::time::UNIX_EPOCH)
             .expect("Time went backwards")
             .as_millis() as i64;
-            
+
         // 365 days later
         expire_time = now + (365 * 24 * 60 * 60 * 1000);
     }
 
     println!("cargo:rustc-env=APP_EXPIRE_TIME={}", expire_time);
 
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        embed_windows_resources();
+    }
 
-    #[cfg(windows)]
-    {
-        use image::ImageReader;
+    // i18n Integrity Check
+    verify_translations();
+}
 
-        let png_path = Path::new("assets/logo/logo.png");
-        let ico_path = Path::new("assets/logo/logo.ico");
+fn embed_windows_resources() {
+    const ICON: &str = "assets/logo/logo.ico";
+    println!("cargo:rerun-if-changed={ICON}");
+    println!("cargo:rerun-if-changed=assets/logo/logo.png");
+    println!("cargo:rerun-if-changed=assets/logo/wsl-pilot.svg");
 
-        if png_path.exists() {
-            let img = ImageReader::open(png_path)
-                .expect("Failed to open PNG file")
-                .decode()
-                .expect("Failed to decode PNG");
+    let icon = fs::canonicalize(ICON).expect("Missing Windows icon");
+    let icon = icon.to_string_lossy();
+    let icon = icon
+        .strip_prefix(r"\\?\")
+        .unwrap_or(&icon)
+        .replace('\\', "/");
+    let out_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Missing OUT_DIR"));
+    let major = env!("CARGO_PKG_VERSION_MAJOR");
+    let minor = env!("CARGO_PKG_VERSION_MINOR");
+    let patch = env!("CARGO_PKG_VERSION_PATCH");
 
-            use image::imageops::FilterType;
-            let mut icon_dir = ico::IconDir::new(ico::ResourceType::Icon);
-            let sizes = [16, 32, 48, 64, 128, 256];
-            
-            for &size in &sizes {
-                let resized = img.resize_exact(size, size, FilterType::Lanczos3);
-                let rgba = resized.to_rgba8();
-                let icon_image = ico::IconImage::from_rgba_data(size, size, rgba.into_raw());
-                let entry = ico::IconDirEntry::encode(&icon_image).expect("Failed to encode icon image");
-                icon_dir.add_entry(entry);
-            }
+    for (binary, file_description) in [
+        ("wsl-pilot-gui", "WSL Pilot"),
+        ("wsl-pilot", "WSL Pilot command-line client"),
+        ("wsldashboard", "WSL Pilot compatibility launcher"),
+    ] {
+        let resource = out_dir.join(format!("{binary}.rc"));
+        fs::write(
+            &resource,
+            format!(
+                r#"#include <windows.h>
 
-            let file = std::fs::File::create(ico_path).expect("Failed to create ICO file");
-            icon_dir.write(file).expect("Failed to write ICO file");
-
-            let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.1".to_string());
-            let mut version_parts = version.split('.').map(|p| p.parse::<u16>().unwrap_or(0)).collect::<Vec<_>>();
-            while version_parts.len() < 3 {
-                version_parts.push(0);
-            }
-            let (major, minor, patch) = (version_parts[0], version_parts[1], version_parts[2]);
-
-            let icon_rc_path = Path::new("assets/logo/icon.rc");
-            let file_description = format!("{} - Management Tool for WSL", constants::APP_NAME);
-            let original_filename = "wsl-pilot-gui.exe";
-
-            std::fs::write(
-                icon_rc_path,
-                format!(r#"#include <windows.h>
-
-1 ICON "logo.ico"
+1 ICON "{icon}"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION {major},{minor},{patch},0
@@ -109,7 +103,6 @@ BEGIN
             VALUE "FileVersion", "{major}.{minor}.{patch}.0"
             VALUE "InternalName", "{app_id}"
             VALUE "LegalCopyright", "{copyright}"
-            VALUE "LegalTrademarks", "{project_repository}"
             VALUE "OriginalFilename", "{original_filename}"
             VALUE "ProductName", "{app_name}"
             VALUE "ProductVersion", "{major}.{minor}.{patch}.0"
@@ -120,53 +113,53 @@ BEGIN
         VALUE "Translation", 0x409, 1200
     END
 END
-"#, 
-    company_name = constants::COMPANY_NAME,
-    file_description = file_description,
-    app_id = constants::APP_ID,
-    copyright = constants::LEGAL_COPYRIGHT,
-    project_repository = constants::PROJECT_REPOSITORY,
-    original_filename = original_filename,
-    app_name = constants::APP_NAME,
-    major = major,
-    minor = minor,
-    patch = patch
-)
-            ).expect("Failed to write icon.rc");
-
-            let _ = embed_resource::compile(icon_rc_path, std::iter::empty::<&std::ffi::OsStr>());
-        }
+"#,
+                company_name = constants::COMPANY_NAME,
+                app_id = constants::APP_ID,
+                copyright = constants::LEGAL_COPYRIGHT,
+                app_name = constants::APP_NAME,
+                original_filename = format_args!("{binary}.exe"),
+            ),
+        )
+        .expect("Failed to write the Windows resource");
+        embed_resource::compile_for(&resource, [binary], embed_resource::NONE)
+            .manifest_required()
+            .expect("Failed to compile the Windows resource");
     }
-
-    // i18n Integrity Check
-    verify_translations();
 }
 
 fn verify_translations() {
     let i18n_dir = Path::new("assets/i18n");
-    if !i18n_dir.exists() { return; }
+    if !i18n_dir.exists() {
+        return;
+    }
 
     let en_path = i18n_dir.join("en.toml");
-    if !en_path.exists() { return; }
+    if !en_path.exists() {
+        return;
+    }
 
     let en_content = fs::read_to_string(&en_path).unwrap_or_default();
     let en_toml: Value = toml::from_str(&en_content).unwrap_or(Value::Table(Default::default()));
-    
+
     let mut en_keys = HashSet::new();
     flatten_keys("", &en_toml, &mut en_keys);
 
     let mut has_issues = false;
-    
+
     if let Ok(entries) = fs::read_dir(i18n_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.extension().and_then(|s| s.to_str()) == Some("toml") {
                 let filename = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-                if filename == "en.toml" { continue; }
+                if filename == "en.toml" {
+                    continue;
+                }
 
                 let content = fs::read_to_string(&path).unwrap_or_default();
-                let toml_val: Value = toml::from_str(&content).unwrap_or(Value::Table(Default::default()));
-                
+                let toml_val: Value =
+                    toml::from_str(&content).unwrap_or(Value::Table(Default::default()));
+
                 let mut lang_keys = HashSet::new();
                 flatten_keys("", &toml_val, &mut lang_keys);
 
@@ -182,7 +175,11 @@ fn verify_translations() {
                         has_issues = true;
                         println!("cargo:warning=--- i18n Integrity Check (Base: en.toml) ---");
                     }
-                    println!("cargo:warning=[!] Language '{}' is missing {} keys:", filename, missing.len());
+                    println!(
+                        "cargo:warning=[!] Language '{}' is missing {} keys:",
+                        filename,
+                        missing.len()
+                    );
                     for key in missing {
                         println!("cargo:warning=    - {}", key);
                     }
@@ -190,7 +187,7 @@ fn verify_translations() {
             }
         }
     }
-    
+
     if has_issues {
         println!("cargo:warning=------------------------------------------");
     }
@@ -208,7 +205,11 @@ fn flatten_keys(prefix: &str, value: &Value, keys: &mut HashSet<String>) {
                 flatten_keys(&new_key, v, keys);
             }
         }
-        Value::String(_) | Value::Integer(_) | Value::Float(_) | Value::Boolean(_) | Value::Datetime(_) => {
+        Value::String(_)
+        | Value::Integer(_)
+        | Value::Float(_)
+        | Value::Boolean(_)
+        | Value::Datetime(_) => {
             if !prefix.is_empty() {
                 keys.insert(prefix.to_string());
             }

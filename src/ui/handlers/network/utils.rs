@@ -14,7 +14,7 @@ pub async fn refresh_network_view_data(app: slint::Weak<AppWindow>, app_state: A
     let (distros, interfaces, net_config) = {
         let state = app_state.lock().await;
         (
-            state.wsl_dashboard.get_distros().await,
+            state.distro_manager.get_distros().await,
             network::scanner::get_physical_interfaces(),
             state.config_manager.get_network_config(),
         )

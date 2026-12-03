@@ -427,7 +427,7 @@ issues = "问题反馈 (请求新功能、提交Bug)"
 star = "如果您觉得这个项目对您有所帮助，我将不胜感激您能在 GitHub 上点亮一颗星。您的认可将帮助项目触及更广泛的用户群体，我也深表谢意。正是这种鼓励激励着我不断前行。"
 love = "为爱发电"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\n本软件完全免费开源，谨防冒牌收费版本"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\n本软件完全免费开源，谨防冒牌收费版本"
 privacy_policy = "隐私政策"
 terms_of_service = "服务条款"
 

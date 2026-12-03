@@ -5,10 +5,9 @@ default-run = "wsl-pilot-gui"
 version = "0.14.1"
 edition = "2024"
 rust-version = "1.95"
-description = "A modern, high-performance, lightweight, and low-memory WSL (Windows Subsystem for Linux) instance management dashboard."
+description = "WSL Pilot manages Windows Subsystem for Linux distributions from a native GUI and CLI."
 repository = "https://github.com/BryanHeBY/wsl-pilot"
-homepage = "https://www.wslui.com"
-documentation = "https://docs.wslui.com"
+documentation = "https://github.com/BryanHeBY/wsl-pilot#readme"
 license = "GPL-3.0"
 
 [package.metadata]
@@ -62,9 +61,7 @@ tokio = { version = "1.54.1", features = ["test-util"] }
 [build-dependencies]
 slint-build = "1.19.1"
 embed-resource = "3.0.12"
-image = "0.25.10"
 toml = "1.2.3"
-ico = "0.6.0"
 
 
 [profile.release]

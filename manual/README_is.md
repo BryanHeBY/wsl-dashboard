@@ -1,28 +1,22 @@
-# WSL Dashboard
+# WSL Pilot
 
 <p align="center">
-  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Dashboard Logó" />
+  <img src="../assets/logo/logo.png" width="128" height="128" alt="WSL Pilot Logó" />
 </p>
+
+WSL Pilot is based on [WSL Dashboard by owu](https://github.com/owu/wsl-dashboard). The original screenshots, community and donation links below come from the upstream project.
 
 Nútímalegt, afkastamikið, létt og minnissparandi mælaborð fyrir WSL (Windows Subsystem for Linux) tilviksstjórnun. Byggt með Rust og Slint fyrir frábæra innfædda upplifun.
 
-```diff
-Tilkynning:
-
-- WSL Dashboard er ekki dreift í gegnum Microsoft Store.
-- Allar forrit sem eru skráðar þar undir nafninu "WSL Dashboard" eru óheimilar og geta verið falsaðar.
-- Vinsamlegast ekki hala því niður til að forðast hugsanleg svindl.
-```
 
 ---
 
 <p align="left">
-  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.92+-orange.svg" alt="Rust" /></a>
+  <a href="https://www.rust-lang.org" target="_blank"><img src="https://img.shields.io/badge/rust-v1.95+-orange.svg" alt="Rust" /></a>
   <a href="https://slint.dev" target="_blank"><img src="https://img.shields.io/badge/UI-Slint-blue.svg" alt="Slint" /></a>
   <a href="https://tokio.rs" target="_blank"><img src="https://img.shields.io/badge/Async-Tokio-000000.svg" alt="Tokio" /></a>
   <a href="https://github.com/microsoft/windows-rs" target="_blank"><img src="https://img.shields.io/badge/OS-Windows-0078D6.svg" alt="Windows" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <a href="https://hellogithub.com/repository/owu/wsl-dashboard" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=cb1edc45846e475da1dae615a4b4f71c&claim_uid=mWIRuYqZo1FUrjE&theme=small" alt="Featured｜HelloGitHub" /></a>
 </p>
 
 README I18N :  [English](../README.md) | [简体中文](./README_zh_CN.md) | [繁體中文](./README_zh_TW.md) | [हिन्दी](./README_hi.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [العربية](./README_ar.md) | [বাংলা](./README_bn.md) | [Português](./README_pt.md) | [Русский](./README_ru.md) | [اردو](./README_ur.md) | [Bahasa Indonesia](./README_id.md) | [Deutsch](./README_de.md) | [日本語](./README_ja.md) | [Türkçe](./README_tr.md) | [한국어](./README_ko.md) | [Italiano](./README_it.md) | [Nederlands](./README_nl.md) | [Svenska](./README_sv.md) | [Čeština](./README_cs.md) | [Ελληνικά](./README_el.md) | [Magyar](./README_hu.md) | [עברית](./README_he.md) | [Norsk](./README_no.md) | [Dansk](./README_da.md) | [Suomi](./README_fi.md) | [Slovenčina](./README_sk.md) | [Slovenščina](./README_sl.md) | Íslenska | [Tiếng Việt](./README_vi.md) | [తెలుగు](./README_te.md) | [Basa Jawa](./README_jv.md) | [ภาษาไทย](./README_th.md) | [தமிழ்](./README_ta.md) | [Filipino](./README_fil.md) | [ਪੰਜਾਬੀ](./README_pa.md) | [Bahasa Melayu](./README_ms.md) | [Polski](./README_pl.md) | [Українська](./README_uk.md) | [فارسی](./README_fa.md) | [ಕನ್ನಡ](./README_kn.md) | [मराठी](./README_mr.md) | [Hausa](./README_ha.md) | [မြန်မာ](./README_my.md) | [Oʻzbek](./README_uz.md) | [Azərbaycan](./README_az.md) | [Cebuano](./README_ceb.md) | [മലയാളം](./README_ml.md) | [سنڌي](./README_sd.md) | [አማርኛ](./README_am.md)
@@ -121,58 +115,7 @@ Viltu sjá stjórnborðið í notkun? Heimsæktu [opinberu vefsíðuna](https://
 
 ## 📦 Uppsetningarleiðbeiningar
 
-### Valkostur 1: Heimsækja vefsíðu verkefnisins (Mælt með)
-
-Við mælum með að heimsækja opinberu vefsíðuna til að sækja, þar sem hún býður upp á marga speglatengla fyrir sléttari upplifun:
-
-Farðu á [Niðurhalssíðuna](https://www.wslui.com/download/) og veldu spegilinn sem hentar þínu svæði.
-
-### Valkostur 2: Uppsetning í gegnum winget
-
-Þú getur sett upp WSLDashboard beint frá Windows Package Manager (winget), með því að nota annað hvort moniker eða fulla pakkaauðkennið:
-
-```powershell
-# Search (case-insensitive)
-winget search wsl-dashboard
-# or
-winget search WSLDashboard
-
-# Install (pick one)
-winget install wsl-dashboard
-# or
-winget install Owu.WSLDashboard
-```
-
-> Winget pakkaauðkennið er `Owu.WSLDashboard` og moniker er `wsl-dashboard` (háð ekki stafastöðu). Hvor tveggja virkar.
-
-Fyrir frekari upplýsingar, heimsæktu [WinGet samfélagsgeymsluna](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/Owu/WSLDashboard).
-
-### Valkostur 3: Smíða úr frumkóða
-
-Gakktu úr skugga um að þú hafir Rust tækjapakkann (Rust 1.92+ eða nýrri) uppsettan.
-
-1. Afritaðu geymsluna:
-
-   ```powershell
-   git clone https://github.com/owu/wsl-dashboard.git
-   cd wsl-dashboard
-   ```
-
-2. Smíða og keyra:
-
-   - Fyrir þróun:
-
-     ```powershell
-     cargo run
-     ```
-   - Fínstillt útgáfusmíð með því að nota smíðaskriftuna:
-
-     > Smíðaskriftan krefst `x86_64-pc-windows-msvc` tækjapakkans.
-
-     ```powershell
-     .\build\portable\build.ps1 -Arch x64
-     ```
-
+[WSL Pilot · Windows x64](https://github.com/BryanHeBY/wsl-pilot/releases) · [Build from source](../README.md#-installation)
 
 ## 📢 Opinber samfélags hópar
 

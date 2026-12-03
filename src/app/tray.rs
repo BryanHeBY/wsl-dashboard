@@ -28,9 +28,6 @@ impl SystemTray {
         info!("Initializing system tray via tray-icon...");
 
         let icon = Icon::from_resource(1, None)
-            .or_else(|_| Icon::from_resource(101, None))
-            .or_else(|_| Icon::from_path("assets/logo/logo.ico", None))
-            .or_else(|_| Icon::from_resource(32512, None))
             .map_err(|e| {
                 error!("Critical: All tray icon loading attempts failed: {}", e);
                 format!("Failed to load tray icon: {}", e)

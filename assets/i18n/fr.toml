@@ -1,5 +1,5 @@
 [common]
-app_name = "WSL Dashboard"
+app_name = "WSL Pilot"
 
 [sidebar]
 home = "Accueil"
@@ -426,7 +426,7 @@ issues = "Problèmes (Soumettre des bugs, demander des fonctionnalités)"
 star = "Si vous avez trouvé ce projet utile, je vous serais reconnaissant de bien vouloir laisser une étoile sur GitHub. Votre soutien l'aide à atteindre un public plus large et est profondément apprécié. C'est cet encouragement qui me motive à continuer de construire."
 love = "Œuvre d'amour"
 license = "GPL-3.0 license"
-copyright = "Copyright © {0} WSL Dashboard Contributors\nGratuit & open source · Attention aux versions payantes non officielles"
+copyright = "Copyright © {0} WSL Dashboard and WSL Pilot contributors\nGratuit & open source · Attention aux versions payantes non officielles"
 privacy_policy = "Politique de confidentialité"
 terms_of_service = "Conditions d'utilisation"
 

@@ -44,7 +44,8 @@ import { TaskStatusToast } from "components/task_status_toast.slint";
 export { Theme, Distro, InstallableDistro, AppInfo, RootFSHelpItem, UsbDevice, PortProxyRuleUI, AppI18n, AppApi, PhysicalDiskInfo, MountedDiskInfo }
 
 export component AppWindow inherits Window {
-    title: "WSL_DASHBOARD_WINDOW_UI";
+    title: "WSL Pilot";
+    icon: @image-url("../../assets/logo/logo.png");
     default-font-family: Theme.default_font;
 
     width: 800px;
