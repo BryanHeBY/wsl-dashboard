@@ -168,6 +168,9 @@ jobs:
         run: |
           $installed = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke/WSL Dashboard'
           .\build\tests\pilot-wsl.ps1 -Cli (Join-Path $installed 'wsl-pilot.exe') -Gui (Join-Path $installed 'wsl-pilot-gui.exe') -ExpectedVersion $env:PILOT_PACKAGE_VERSION
+      - name: Verify clean WSL Pilot installation
+        shell: pwsh
+        run: .\build\tests\pilot-package.ps1 -Version $env:PILOT_PACKAGE_VERSION -FreshOnly
       - name: Seal the verified installer for the requested recipient
         if: github.event_name == 'workflow_dispatch' && inputs.installer_recipient != ''
         shell: pwsh

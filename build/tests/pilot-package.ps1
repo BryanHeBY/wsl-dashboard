@@ -1,6 +1,15 @@
-param([Parameter(Mandatory = $true)][string]$Version, [Parameter(Mandatory = $true)][string]$PreviousSetup, [switch]$InstallerOnly)
+[CmdletBinding(DefaultParameterSetName = 'Upgrade')]
+param(
+    [Parameter(Mandatory)][string]$Version,
+    [Parameter(Mandatory, ParameterSetName = 'Upgrade')][string]$PreviousSetup,
+    [Parameter(ParameterSetName = 'Upgrade')][switch]$InstallerOnly,
+    [Parameter(Mandatory, ParameterSetName = 'Fresh')][switch]$FreshOnly
+)
 
 $ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    throw 'Run this installation smoke test on a disposable GitHub-hosted runner.'
+}
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $zip = Join-Path $repo "target/release/WSLPilot.$Version.Portable.x64.zip"
 $setup = Join-Path $repo "build/releases/WSLPilot.$Version.Setup.x64.exe"
@@ -42,7 +51,7 @@ function Assert-PilotBinaries([string]$Directory) {
 # The installer needs an existing parent for its log even without a ZIP extraction.
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
-if (-not $InstallerOnly) {
+if (-not $InstallerOnly -and -not $FreshOnly) {
     Expand-Archive -LiteralPath $zip -DestinationPath $portable
     Assert-PilotBinaries $portable
 }
@@ -91,13 +100,18 @@ if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
 }
 try {
     Assert-SetupBrand $setup $Version
-    Install-Pilot $setup
-    Assert-PilotBinaries $freshHome
-    Assert-Shortcuts 'WSL Pilot' $freshHome 'wsl-pilot-gui.exe'
-    Assert-StartupAbsent
-    $uninstaller = (Get-ChildItem -LiteralPath $freshHome -Filter 'unins*.exe' -File).FullName
-    $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
-    if ($uninstall.ExitCode -ne 0) { throw "Fresh install cleanup failed: $($uninstall.ExitCode)" }
+    if ($FreshOnly) {
+        # Uninstall can initialize the user's profile before cleanup. Run this after the
+        # WSL test has exercised the upgraded installation with no existing profile.
+        $uninstaller = (Get-ChildItem -LiteralPath $legacyHome -Filter 'unins*.exe' -File).FullName
+        $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
+        if ($uninstall.ExitCode -ne 0) { throw "Upgrade uninstall failed: $($uninstall.ExitCode)" }
+        Install-Pilot $setup
+        Assert-PilotBinaries $freshHome
+        Assert-Shortcuts 'WSL Pilot' $freshHome 'wsl-pilot-gui.exe'
+        Assert-StartupAbsent
+        return
+    }
 
     Install-Pilot $PreviousSetup $legacyHome
     Assert-Shortcuts 'WSL Dashboard' $legacyHome 'wsldashboard.exe'
