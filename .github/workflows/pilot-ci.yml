@@ -14,6 +14,7 @@ on:
       - 'src/pilot.rs'
       - 'src/bin/**'
       - 'src/lib.rs'
+      - 'src/profile.rs'
       - 'src/main.rs'
       - 'src/app/cli.rs'
       - 'Cargo.toml'
@@ -39,6 +40,7 @@ on:
       - 'src/pilot.rs'
       - 'src/bin/**'
       - 'src/lib.rs'
+      - 'src/profile.rs'
       - 'src/main.rs'
       - 'src/app/cli.rs'
       - 'Cargo.toml'
@@ -166,7 +168,7 @@ jobs:
       - name: Verify disposable WSL with both GUI and CLI
         shell: powershell
         run: |
-          $installed = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke/WSL Dashboard'
+          $installed = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke/WSL Pilot'
           .\build\tests\pilot-wsl.ps1 -Cli (Join-Path $installed 'wsl-pilot.exe') -Gui (Join-Path $installed 'wsl-pilot-gui.exe') -ExpectedVersion $env:PILOT_PACKAGE_VERSION
       - name: Verify clean WSL Pilot installation
         shell: pwsh

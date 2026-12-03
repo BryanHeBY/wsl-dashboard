@@ -38,7 +38,7 @@ if ($Arch -eq "arm64") {
 } else {
     $EXE_PATH = Join-Path $PSScriptRoot "..\..\target\release\wsl-pilot-gui.exe"
 }
-foreach ($binary in @($EXE_PATH, (Join-Path (Split-Path -Parent $EXE_PATH) "wsl-pilot.exe"), (Join-Path (Split-Path -Parent $EXE_PATH) "wsldashboard.exe"))) {
+foreach ($binary in @($EXE_PATH, (Join-Path (Split-Path -Parent $EXE_PATH) "wsl-pilot.exe"))) {
     if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
         throw "Release binary not found at $binary. Run cargo build --locked --release --bins first."
     }

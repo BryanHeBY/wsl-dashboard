@@ -638,7 +638,7 @@ mirrors_parse_failed = "[Debug] Could not parse the local mirror JSON file."
 cleanup_script_invalid = "[Debug] The specified local cleanup script is missing or not a .sh file."
 
 [mail]
-title = "System Messages"
+title = "Upstream Announcements"
 empty = "No messages"
 mark_all_read = "Mark all as read"
 

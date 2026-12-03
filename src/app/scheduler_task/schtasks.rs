@@ -350,8 +350,7 @@ pub fn unwrap_command(cmd: &str) -> String {
 fn vbs_launcher_dir() -> Result<std::path::PathBuf, String> {
     let userprofile =
         std::env::var("USERPROFILE").map_err(|_| "USERPROFILE not found".to_string())?;
-    let dir = std::path::Path::new(&userprofile)
-        .join(".wsldashboard")
+    let dir = wsl_pilot::profile::config_dir(std::path::Path::new(&userprofile))
         .join("scripts")
         .join("launcher");
     std::fs::create_dir_all(&dir)

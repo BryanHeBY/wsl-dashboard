@@ -29,14 +29,28 @@ pub fn get_startup_dir() -> Result<std::path::PathBuf, Box<dyn std::error::Error
 
 
 
-// Sets the dashboard itself to start automatically on Windows logon using the registry (HKCU).
+const RUN_SUBKEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const PILOT_RUN_VALUE: &str = "WSLPilot";
+const LEGACY_RUN_VALUE: &str = "WSLDashboard";
+
+fn gui_run_value() -> &'static str {
+    if crate::utils::registry::read_reg_string_ext(
+        windows::Win32::System::Registry::HKEY_CURRENT_USER,
+        RUN_SUBKEY,
+        LEGACY_RUN_VALUE,
+    ).is_some() {
+        LEGACY_RUN_VALUE
+    } else {
+        PILOT_RUN_VALUE
+    }
+}
+
+// Sets the GUI to start automatically on Windows logon using the registry (HKCU).
 // If start_minimized is true, adds /silent parameter to the command line.
-// Fallbacks to VBS in Startup folder if registry access is denied.
 pub async fn set_dashboard_autostart(enable: bool, start_minimized: bool) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let exe_path = std::env::current_exe()?;
     let path_str = exe_path.to_str().ok_or("Invalid executable path")?;
-    let run_subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-    let value_name = "WSLDashboard";
+    let value_name = gui_run_value();
 
     if enable {
         let command = if start_minimized {
@@ -46,18 +60,18 @@ pub async fn set_dashboard_autostart(enable: bool, start_minimized: bool) -> Res
         };
         
         // 1. Check if it's already set to the same value to avoid redundant writes
-        if let Some(current_val) = crate::utils::registry::read_reg_string_ext(windows::Win32::System::Registry::HKEY_CURRENT_USER, run_subkey, value_name) {
+        if let Some(current_val) = crate::utils::registry::read_reg_string_ext(windows::Win32::System::Registry::HKEY_CURRENT_USER, RUN_SUBKEY, value_name) {
             if current_val == command {
-                trace!("Dashboard autostart is already correctly set in registry, skipping write.");
+                trace!("GUI autostart is already correctly set in registry, skipping write.");
                 return Ok(());
             }
         }
 
-        info!("Enabling dashboard autostart in registry: {}", command);
+        info!("Enabling GUI autostart in registry: {}", command);
         // Try native registry first
-        match crate::utils::registry::write_reg_string(windows::Win32::System::Registry::HKEY_CURRENT_USER, run_subkey, value_name, &command) {
+        match crate::utils::registry::write_reg_string(windows::Win32::System::Registry::HKEY_CURRENT_USER, RUN_SUBKEY, value_name, &command) {
             Ok(_) => {
-                info!("Dashboard autostart set in registry.");
+                info!("GUI autostart set in registry.");
                 Ok(())
             }
             Err(e) => {
@@ -66,11 +80,13 @@ pub async fn set_dashboard_autostart(enable: bool, start_minimized: bool) -> Res
             }
         }
     } else {
-        info!("Disabling dashboard autostart in registry...");
+        info!("Disabling GUI autostart in registry...");
         // Delete registry value (no-op if not exists, errors are best-effort)
-        let _ = crate::utils::registry::delete_reg_value(windows::Win32::System::Registry::HKEY_CURRENT_USER, run_subkey, value_name);
+        for name in [PILOT_RUN_VALUE, LEGACY_RUN_VALUE] {
+            let _ = crate::utils::registry::delete_reg_value(windows::Win32::System::Registry::HKEY_CURRENT_USER, RUN_SUBKEY, name);
+        }
 
-        info!("Dashboard autostart disabled.");
+        info!("GUI autostart disabled.");
         Ok(())
     }
 }
@@ -81,8 +97,7 @@ pub async fn set_dashboard_autostart(enable: bool, start_minimized: bool) -> Res
 pub fn check_autostart_valid(start_minimized: bool) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
     let exe_path = std::env::current_exe()?;
     let path_str = exe_path.to_str().ok_or("Invalid executable path")?;
-    let run_subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-    let value_name = "WSLDashboard";
+    let value_name = gui_run_value();
 
     let target_command = if start_minimized {
         format!("\"{}\" /silent", path_str)
@@ -90,7 +105,7 @@ pub fn check_autostart_valid(start_minimized: bool) -> Result<bool, Box<dyn std:
         format!("\"{}\"", path_str)
     };
 
-    if let Some(current_val) = crate::utils::registry::read_reg_string_ext(windows::Win32::System::Registry::HKEY_CURRENT_USER, run_subkey, value_name) {
+    if let Some(current_val) = crate::utils::registry::read_reg_string_ext(windows::Win32::System::Registry::HKEY_CURRENT_USER, RUN_SUBKEY, value_name) {
         Ok(current_val == target_command)
     } else {
         Ok(false)

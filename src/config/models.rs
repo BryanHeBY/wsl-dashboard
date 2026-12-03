@@ -145,10 +145,7 @@ impl Config {
 
     // Create default configuration
     pub fn default() -> Self {
-        let home_dir = dirs::home_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
-            .to_string_lossy()
-            .to_string();
+        let profile = wsl_pilot::profile::config_dir(&dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")));
         
         Self {
             application: ApplicationConfig {
@@ -172,8 +169,8 @@ impl Config {
                 update_channel_beta: true,
                 distro_location: Self::get_default_distro_location(),
                 backup_location: default_backup_location(),
-                logs_location: format!("{}\\.wsldashboard\\logs", home_dir),
-                temp_location: format!("{}\\.wsldashboard\\temp", home_dir),
+                logs_location: profile.join("logs").to_string_lossy().into_owned(),
+                temp_location: profile.join("temp").to_string_lossy().into_owned(),
                 ui_language: "auto".to_string(),
                 auto_shutdown: false,
                 system_color: false,

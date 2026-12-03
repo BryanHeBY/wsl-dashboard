@@ -32,8 +32,8 @@ AppVersion={#AppVersion}
 AppVerName={#AppName}
 AppPublisher={#AppPublisher}
 AppSupportURL={#AppURL}
-DefaultDirName={autopf}\{#AppName}
-UsePreviousAppDir=yes
+DefaultDirName={code:InstallDirectory}
+UsePreviousAppDir=no
 VersionInfoCompany={#AppName}
 VersionInfoCopyright=2026 WSL Dashboard and WSL Pilot contributors
 VersionInfoDescription={#AppName} Setup
@@ -131,11 +131,10 @@ PrivilegesRequiredOverrideTitle={#AppName} v{#AppVersion}
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Name: "startmenuicon"; Description: "{cm:StartMenuIcon}"
-Name: "createscheduler"; Description: "{cm:CreateSchedulerTask}"; Check: IsAdminInstallMode
+Name: "createscheduler"; Description: "{cm:CreateSchedulerTask}"; Check: IsAdminInstallMode; Flags: unchecked
 
 [Files]
-; Keep the old path for existing shortcuts and login tasks without rewriting user state.
-Source: "{#ExeSourceDir}\{#LegacyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "migrate-install-path.ps1"; Flags: dontcopy
 Source: "{#ExeSourceDir}\wsl-pilot.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExeSourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 ; Add other non-embedded resources here if needed
@@ -193,6 +192,8 @@ const
 
 var
   LegacyBrandUpgrade: Boolean;
+  ExistingInstall: Boolean;
+  PreviousInstall, PreviousUninstaller: String;
   ShouldCleanup: Boolean;
   CleanupCheckBox: TNewCheckBox;
   SchedulerNote1, SchedulerNote2, SchedulerNote3: TNewStaticText;
@@ -405,13 +406,55 @@ begin
   end;
 end;
 
-function IsLegacyBrandUpgrade(): Boolean;
-var
-  PreviousName: String;
+function UninstallKey(): String;
 begin
-  Result := RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
-    ExpandConstant('{#AppId}') + '_is1', 'DisplayName', PreviousName) and
+  Result := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
+    ExpandConstant('{#AppId}') + '_is1';
+end;
+
+function ProductDirectory(const Path: String): String;
+begin
+  Result := RemoveBackslashUnlessRoot(Path);
+  if CompareText(ExtractFileName(Result), '{#LegacyAppName}') = 0 then
+    Result := AddBackslash(ExtractFileDir(Result)) + '{#AppName}';
+end;
+
+function InstallDirectory(Param: String): String;
+var
+  Location: String;
+begin
+  if RegQueryStringValue(HKA, UninstallKey(), 'InstallLocation', Location) and (Location <> '') then
+    Result := ProductDirectory(Location)
+  else
+    Result := ExpandConstant('{autopf}\{#AppName}');
+end;
+
+procedure ReadPreviousInstall();
+var
+  PreviousName, Location, Command: String;
+  ClosingQuote: Integer;
+begin
+  LegacyBrandUpgrade := RegQueryStringValue(HKA, UninstallKey(), 'DisplayName', PreviousName) and
     (CompareText(PreviousName, '{#LegacyAppName}') = 0);
+  ExistingInstall := RegQueryStringValue(HKA, UninstallKey(), 'InstallLocation', Location);
+  if RegQueryStringValue(HKA, UninstallKey(), 'PilotPreviousInstall', PreviousInstall) then
+  begin
+    RegQueryStringValue(HKA, UninstallKey(), 'PilotPreviousUninstaller', PreviousUninstaller);
+    Exit;
+  end;
+  if not ExistingInstall then
+    Exit;
+  Location := RemoveBackslashUnlessRoot(Location);
+  if CompareText(ExtractFileName(Location), '{#LegacyAppName}') <> 0 then
+    Exit;
+  PreviousInstall := Location;
+  if RegQueryStringValue(HKA, UninstallKey(), 'UninstallString', Command) and (Copy(Command, 1, 1) = '"') then
+  begin
+    Command := Copy(Command, 2, MaxInt);
+    ClosingQuote := Pos('"', Command);
+    if ClosingQuote > 0 then
+      PreviousUninstaller := Copy(Command, 1, ClosingQuote - 1);
+  end;
 end;
 
 procedure RemoveLegacyShortcuts();
@@ -426,7 +469,60 @@ begin
   RemoveDir(OldGroup);
 end;
 
-// Fresh installs use the new directory name. Earlier installs keep their path.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if CompareText(ExtractFileName(RemoveBackslashUnlessRoot(ExpandConstant('{app}'))), '{#LegacyAppName}') = 0 then
+    Result := 'Choose a WSL Pilot installation directory.';
+end;
+
+procedure MigratePreviousInstall();
+var
+  ResultCode: Integer;
+  CurrentInstall, LegacyFile: String;
+begin
+  if PreviousInstall = '' then
+    Exit;
+  if DirExists(PreviousInstall) then
+  begin
+    CurrentInstall := ExpandConstant('{app}');
+    RegWriteStringValue(HKA, UninstallKey(), 'PilotPreviousInstall', PreviousInstall);
+    RegWriteStringValue(HKA, UninstallKey(), 'PilotPreviousUninstaller', PreviousUninstaller);
+    ExtractTemporaryFile('migrate-install-path.ps1');
+    if not ExecAndLogOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\migrate-install-path.ps1') +
+      '" -PreviousInstall "' + PreviousInstall + '" -CurrentInstall "' + CurrentInstall + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) or (ResultCode <> 0) then
+    begin
+      Log('Could not migrate the previous WSL Pilot installation. Exit code: ' + IntToStr(ResultCode));
+      RaiseException('WSL Pilot could not update the previous installation paths. The old files were retained.');
+    end;
+
+    DeleteFile(AddBackslash(PreviousInstall) + '{#LegacyAppExeName}');
+    DeleteFile(AddBackslash(PreviousInstall) + '{#AppExeName}');
+    DeleteFile(AddBackslash(PreviousInstall) + 'wsl-pilot.exe');
+    LegacyFile := ExtractFileName(PreviousUninstaller);
+    if (CompareText(ExtractFileDir(PreviousUninstaller), PreviousInstall) = 0) and
+       (CompareText(Copy(LegacyFile, 1, 5), 'unins') = 0) and
+       (CompareText(ExtractFileExt(LegacyFile), '.exe') = 0) then
+    begin
+      DeleteFile(PreviousUninstaller);
+      DeleteFile(ChangeFileExt(PreviousUninstaller, '.dat'));
+      DeleteFile(ChangeFileExt(PreviousUninstaller, '.msg'));
+    end;
+    RemoveDir(PreviousInstall);
+    if FileExists(AddBackslash(PreviousInstall) + '{#LegacyAppExeName}') or
+       FileExists(AddBackslash(PreviousInstall) + '{#AppExeName}') or
+       FileExists(AddBackslash(PreviousInstall) + 'wsl-pilot.exe') or FileExists(PreviousUninstaller) then
+    begin
+      Log('Some previous installation files could not be removed and will be retried on the next run.');
+      Exit;
+    end;
+  end;
+  RegDeleteValue(HKA, UninstallKey(), 'PilotPreviousInstall');
+  RegDeleteValue(HKA, UninstallKey(), 'PilotPreviousUninstaller');
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   SelectedDir: String;
@@ -438,7 +534,7 @@ begin
 
   if CurPageID = wpSelectDir then
   begin
-    SelectedDir := WizardForm.DirEdit.Text;
+    SelectedDir := ProductDirectory(WizardForm.DirEdit.Text);
 
     // Remove trailing backslash if present
     if (Length(SelectedDir) > 0) and (SelectedDir[Length(SelectedDir)] = '\') then
@@ -457,12 +553,9 @@ begin
     else
       LastSegment := SelectedDir;
 
-    if (CompareText(LastSegment, '{#AppName}') <> 0) and
-       (CompareText(LastSegment, '{#LegacyAppName}') <> 0) then
-    begin
-      SelectedDir := SelectedDir + '\{#AppName}';
-      WizardForm.DirEdit.Text := SelectedDir;
-    end;
+    if CompareText(LastSegment, '{#AppName}') <> 0 then
+      SelectedDir := AddBackslash(SelectedDir) + '{#AppName}';
+    WizardForm.DirEdit.Text := SelectedDir;
   end;
 
   // Agreement checkbox validation on Ready to Install page
@@ -480,16 +573,17 @@ end;
 // Modify registry after installation to add /SILENT parameter to uninstall command and skip default popup
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  UninstallKey, UninstallString: String;
+  UninstallString: String;
   ResultCode: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
-    if LegacyBrandUpgrade then
+    MigratePreviousInstall();
+    if LegacyBrandUpgrade or (PreviousInstall <> '') then
       RemoveLegacyShortcuts();
 
     // Execute initialization if installing in admin mode and user checked create scheduler task
-    if IsAdminInstallMode and WizardIsTaskSelected('createscheduler') then
+    if not ExistingInstall and IsAdminInstallMode and WizardIsTaskSelected('createscheduler') then
     begin
       if not Exec(ExpandConstant('{app}\{#AppExeName}'), '/initialize', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       begin
@@ -497,29 +591,9 @@ begin
       end;
     end;
 
-    UninstallKey := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + '{#AppId}' + '_is1';
-    if IsAdminInstallMode then
-    begin
-      if RegQueryStringValue(HKEY_LOCAL_MACHINE, UninstallKey, 'UninstallString', UninstallString) then
-      begin
-        if Pos('/SILENT', UpperCase(UninstallString)) = 0 then
-        begin
-          RegWriteStringValue(HKEY_LOCAL_MACHINE, UninstallKey, 'UninstallString', UninstallString + ' /SILENT');
-          RegWriteStringValue(HKEY_LOCAL_MACHINE, UninstallKey, 'QuietUninstallString', UninstallString + ' /SILENT');
-        end;
-      end;
-    end
-    else
-    begin
-      if RegQueryStringValue(HKEY_CURRENT_USER, UninstallKey, 'UninstallString', UninstallString) then
-      begin
-        if Pos('/SILENT', UpperCase(UninstallString)) = 0 then
-        begin
-          RegWriteStringValue(HKEY_CURRENT_USER, UninstallKey, 'UninstallString', UninstallString + ' /SILENT');
-          RegWriteStringValue(HKEY_CURRENT_USER, UninstallKey, 'QuietUninstallString', UninstallString + ' /SILENT');
-        end;
-      end;
-    end;
+    if RegQueryStringValue(HKA, UninstallKey(), 'UninstallString', UninstallString) and
+       (Pos('/SILENT', UpperCase(UninstallString)) = 0) then
+      RegWriteStringValue(HKA, UninstallKey(), 'UninstallString', UninstallString + ' /SILENT');
   end;
 end;
 
@@ -779,14 +853,8 @@ begin
 
   if CurUninstallStep = usPostUninstall then
   begin
-    // Force cleanup of installation directory and any logs/temp files that may have been created
-    // Note: Config directory .wsldashboard is already handled by the /clean /all logic in the previous step, no need to repeat
     AppPath := ExpandConstant('{app}');
-    if DirExists(AppPath) then
-    begin
-      Log('Force cleaning up app directory: ' + AppPath);
-      DelTree(AppPath, True, True, True);
-    end;
+    RemoveDir(AppPath);
   end;
 end;
 
@@ -794,7 +862,7 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
-  LegacyBrandUpgrade := IsLegacyBrandUpgrade();
+  ReadPreviousInstall();
 
   // Check if application is running, auto-terminate if found
   if IsAppRunning() then

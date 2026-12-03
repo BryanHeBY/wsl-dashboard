@@ -588,7 +588,7 @@ mirrors_parse_failed = "[Debug] 無法解析本地鏡像 JSON 檔案。"
 cleanup_script_invalid = "[Debug] 指定的本地清理腳本不存在或不是 .sh 檔案。"
 
 [mail]
-title = "系統訊息"
+title = "上游公告"
 empty = "暫無訊息"
 mark_all_read = "全部標為已讀"
 

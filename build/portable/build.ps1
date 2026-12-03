@@ -113,11 +113,8 @@ if ($Target) {
     $sourcePath = "./target/release/wsl-pilot-gui.exe"
 }
 $cliPath = Join-Path (Split-Path -Parent $sourcePath) "wsl-pilot.exe"
-$legacyPath = Join-Path (Split-Path -Parent $sourcePath) "wsldashboard.exe"
-foreach ($companion in @($cliPath, $legacyPath)) {
-    if (-not (Test-Path -LiteralPath $companion -PathType Leaf)) {
-        throw "Release companion was not built: $companion"
-    }
+if (-not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
+    throw "Release CLI was not built: $cliPath"
 }
 $destinationPath = "$releaseDir/WSLPilot.$version.Portable.$Suffix.exe"
 $zipPath = "$releaseDir/WSLPilot.$version.Portable.$Suffix.zip"
@@ -127,12 +124,11 @@ Write-Host "Packaging..." -ForegroundColor Yellow
 Copy-Item -Path $sourcePath -Destination $destinationPath -Force
 
 # Create .zip
-# Keep the canonical GUI and CLI names, plus the compatibility launcher.
-# The legacy launcher keeps previously configured executable paths working.
+# Keep the GUI and CLI together under their canonical names.
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force
 }
-Compress-Archive -LiteralPath @($sourcePath, $cliPath, $legacyPath) -DestinationPath $zipPath -CompressionLevel Optimal
+Compress-Archive -LiteralPath @($sourcePath, $cliPath) -DestinationPath $zipPath -CompressionLevel Optimal
 
 Pop-Location
 

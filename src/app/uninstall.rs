@@ -15,7 +15,7 @@ pub async fn run_uninstall() -> Option<std::path::PathBuf> {
 
     // 1. Get config directory and paths
     let home_dir = dirs::home_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
-    let config_dir = home_dir.join(".wsldashboard");
+    let config_dir = wsl_pilot::profile::config_dir(&home_dir);
     
     if !config_dir.exists() {
         warn!("Configuration directory {:?} not found, skipping config-based cleanup.", config_dir);
@@ -65,7 +65,7 @@ async fn cleanup_network_rules() {
     
     // Manually load network config to avoid triggering ConfigManager's auto-repair/create logic
     let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    let network_path = home_dir.join(".wsldashboard").join("network.toml");
+    let network_path = wsl_pilot::profile::config_dir(&home_dir).join("network.toml");
     
     if !network_path.exists() {
         info!("network.toml not found, skipping port forwarding cleanup.");
@@ -101,7 +101,7 @@ async fn cleanup_usb_bindings() {
     info!("Cleaning up USB bindings...");
     
     let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    let settings_path = home_dir.join(".wsldashboard").join("usb.toml");
+    let settings_path = wsl_pilot::profile::config_dir(&home_dir).join("usb.toml");
     
     if !settings_path.exists() {
         info!("usb.toml not found, skipping USB unbinding cleanup.");
@@ -142,7 +142,7 @@ async fn cleanup_task_scheduler() {
     // Write a temporary powershell script to unregister all tasks in the UserTasks directory
     // and then remove the directory itself.
     // This avoids cmd.exe quote stripping and pipe escaping issues
-    let temp_ps1 = std::env::temp_dir().join("wsldashboard_uninstall_tasks.ps1");
+    let temp_ps1 = std::env::temp_dir().join("wsl-pilot_uninstall_tasks.ps1");
     let ps1_content = "\
 $tasks = Get-ScheduledTask -TaskPath '\\WSLDashboard\\UserTasks\\' -ErrorAction SilentlyContinue
 if ($tasks) { $tasks | Unregister-ScheduledTask -Confirm:$false }

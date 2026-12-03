@@ -50,10 +50,9 @@ impl Default for MountDiskConfig {
 }
 
 impl MountDiskConfig {
-    // Get path to mount.toml (~/.wsldashboard/mount.toml)
     pub fn config_path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        let dir = home_dir.join(".wsldashboard");
+        let dir = wsl_pilot::profile::config_dir(&home_dir);
         if !dir.exists() {
             let _ = std::fs::create_dir_all(&dir);
         }

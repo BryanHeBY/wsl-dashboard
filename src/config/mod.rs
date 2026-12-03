@@ -29,17 +29,17 @@ impl ConfigManager {
     // Get configuration file path
     fn get_config_path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        home_dir.join(".wsldashboard").join("settings.toml")
+        wsl_pilot::profile::config_dir(&home_dir).join("settings.toml")
     }
 
     pub fn get_instances_path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        home_dir.join(".wsldashboard").join("instances.toml")
+        wsl_pilot::profile::config_dir(&home_dir).join("instances.toml")
     }
 
     fn get_network_config_path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        home_dir.join(".wsldashboard").join("network.toml")
+        wsl_pilot::profile::config_dir(&home_dir).join("network.toml")
     }
 
     // Initialize configuration manager
@@ -352,7 +352,7 @@ impl ConfigManager {
 
     fn get_usb_config_path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        home_dir.join(".wsldashboard").join("usb.toml")
+        wsl_pilot::profile::config_dir(&home_dir).join("usb.toml")
     }
 
     fn load_usb_config() -> UsbConfigFile {
@@ -547,7 +547,7 @@ impl ConfigManager {
 
     // --- Debug Config ---
 
-    // Load `~/.wsldashboard/debug.toml` (best-effort, never panics).
+    // Load the optional debug configuration (best-effort, never panics).
     pub fn load_debug_config() -> DebugConfig {
         DebugConfig::load()
     }

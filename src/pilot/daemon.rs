@@ -53,7 +53,7 @@ struct LegacyConfig {
 
 pub(super) fn legacy_settings() -> io::Result<HashMap<String, LegacyInstance>> {
     let home = dirs::home_dir().ok_or_else(|| io::Error::other("missing Windows home folder"))?;
-    let path = home.join(".wsldashboard").join("instances.toml");
+    let path = crate::profile::config_dir(&home).join("instances.toml");
     let contents = match std::fs::read(path) {
         Ok(contents) => contents,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),

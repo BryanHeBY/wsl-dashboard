@@ -75,7 +75,7 @@ pub struct MessageRecord {
 // Get sync.toml file path
 fn get_sync_config_path() -> PathBuf {
     let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    home_dir.join(".wsldashboard").join("sync.toml")
+    wsl_pilot::profile::config_dir(&home_dir).join("sync.toml")
 }
 
 // Load sync.toml config file

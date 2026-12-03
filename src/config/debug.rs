@@ -23,7 +23,7 @@ pub struct DebugDistroConfig {
     pub cleanup_script: String,
 }
 
-// Root structure for `~/.wsldashboard/debug.toml`
+// Root structure of the optional debug configuration
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DebugConfig {
     #[serde(default)]
@@ -33,10 +33,9 @@ pub struct DebugConfig {
 }
 
 impl DebugConfig {
-    // Return the path to the debug config file: `~/.wsldashboard/debug.toml`
     pub fn path() -> PathBuf {
         let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        home_dir.join(".wsldashboard").join("debug.toml")
+        wsl_pilot::profile::config_dir(&home_dir).join("debug.toml")
     }
 
     // Load the debug config from disk.

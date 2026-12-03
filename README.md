@@ -114,7 +114,7 @@ These screenshots show the upstream WSL Dashboard layout.
 
 ## 📦 Installation
 
-Download the Windows x64 installer `WSLPilot.<version>.Setup.x64.exe` from [WSL Pilot Releases](https://github.com/BryanHeBY/wsl-pilot/releases). New installations default to `C:\Program Files\WSL Pilot`. Upgrades from WSL Dashboard keep the installed directory, including `C:\Program Files\WSL Dashboard` when applicable, and reuse existing preferences and login tasks.
+Download the Windows x64 installer `WSLPilot.<version>.Setup.x64.exe` from [WSL Pilot Releases](https://github.com/BryanHeBY/wsl-pilot/releases). New installations default to `C:\Program Files\WSL Pilot`. An upgrade moves an installation named `WSL Dashboard` to the sibling `WSL Pilot` directory. Setup updates existing Pilot login task and GUI startup executable paths. Custom install directories with other names remain in use. Existing profiles keep their configuration directory. New profiles use `%USERPROFILE%\.wsl-pilot`.
 
 To build from source on Windows, use Rust 1.95 or newer and the MSVC toolchain. Inno Setup 6 is required to build the installer.
 
@@ -126,9 +126,9 @@ cargo build --locked --release --bins
 ```
 
 On Windows, `wsl-pilot-gui.exe` opens the dashboard and `wsl-pilot.exe` is the console
-client. The packaged `wsldashboard.exe` is a compatibility launcher for existing
-shortcuts and Windows login tasks. Existing instance login preferences continue to
-use their original scheduled trigger after upgrade.
+client. The installer replaces the old shortcuts and redirects the existing Pilot
+login task to `wsl-pilot-gui.exe`. Existing instance login preferences continue
+to use their original scheduled trigger after upgrade.
 
 Each distro card shows Windows state, keepalive activity and the Windows login
 startup setting. Enabling login startup also enables keepalive that time. The

@@ -137,7 +137,7 @@ pub fn run_invisible_elevated_commands(commands: Vec<String>) -> Result<(), Stri
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let temp_file = temp_dir.join(format!("wsldashboard_elevated_{}.log", timestamp));
+    let temp_file = temp_dir.join(format!("wsl-pilot_elevated_{}.log", timestamp));
     let temp_path = temp_file.to_string_lossy().to_string();
     
     // Redirect stdout and stderr to the temp file for diagnostic capture.

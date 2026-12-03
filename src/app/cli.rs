@@ -22,7 +22,7 @@ pub fn handle_immediate_commands(args: &[String]) -> Option<i32> {
         println!("Options:");
         println!("  /initialize   Initialize Task Scheduler tasks and helper scripts (Requires UAC)");
         println!("  /clean [/all] Clean up system-level configurations (Uninstall mode)");
-        println!("                Append /all to also delete the ~/.wsldashboard directory");
+        println!("                Append /all to also delete the user configuration directory");
         println!("  /silent       Start the application minimized to the system tray");
         println!("  /scheduler    Auto-start distros,USB auto-connect,port forwarding (Internal use)");
         println!("  /version, -v  Show version information");

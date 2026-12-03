@@ -16,14 +16,14 @@ $setup = Join-Path $repo "build/releases/WSLPilot.$Version.Setup.x64.exe"
 $root = Join-Path $env:RUNNER_TEMP 'pilot-package-smoke'
 $portable = Join-Path $root 'portable'
 $legacyHome = Join-Path $root 'WSL Dashboard'
+$upgradedHome = Join-Path $root 'WSL Pilot'
 $freshHome = Join-Path $env:ProgramFiles 'WSL Pilot'
 $installLog = Join-Path $root 'install.log'
 
 function Assert-PilotBinaries([string]$Directory) {
     $gui = Join-Path $Directory 'wsl-pilot-gui.exe'
-    $legacy = Join-Path $Directory 'wsldashboard.exe'
     $cli = Join-Path $Directory 'wsl-pilot.exe'
-    foreach ($file in @($gui, $cli, $legacy)) {
+    foreach ($file in @($gui, $cli)) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
             throw "Missing packaged binary: $file"
         }
@@ -36,13 +36,9 @@ function Assert-PilotBinaries([string]$Directory) {
             throw "Unexpected application branding: $file"
         }
     }
-    # Both GUI names must run the new application. /version exits before
-    # touching preferences, the tray, login tasks or the WSL controller.
-    foreach ($entryPoint in @($gui, $legacy)) {
-        $process = Start-Process -FilePath $entryPoint -ArgumentList '/version' -WindowStyle Hidden -Wait -PassThru
-        if ($process.ExitCode -ne 0) {
-            throw "GUI entry point failed: $entryPoint ($($process.ExitCode))"
-        }
+    $process = Start-Process -FilePath $gui -ArgumentList '/version' -WindowStyle Hidden -Wait -PassThru
+    if ($process.ExitCode -ne 0) {
+        throw "GUI entry point failed: $gui ($($process.ExitCode))"
     }
     & $cli --help
     if ($LASTEXITCODE -ne 0) { throw "Packaged CLI did not start: $cli" }
@@ -59,6 +55,8 @@ if (-not $InstallerOnly -and -not $FreshOnly) {
 # Run only on the disposable Windows runner; no task action or daemon is executed.
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $taskName = "WSL Pilot ($sid)"
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$runFixture = $false
 function Install-Pilot([string]$Installer, [string]$Directory = '') {
     # The legacy optional WSL scheduler is separate from the Pilot login task.
     $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LANG=english /TASKS=`"desktopicon,startmenuicon`" /LOG=`"$installLog`""
@@ -85,6 +83,16 @@ function Assert-StartupAbsent {
         throw 'Installer created a Pilot login task without user action'
     }
 }
+function Assert-InstalledName([string]$Directory) {
+    $installed = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -in @('WSL Dashboard', 'WSL Pilot') })
+    if ($installed.Count -ne 1 -or $installed[0].DisplayName -ne 'WSL Pilot' -or
+        $installed[0].InstallLocation.TrimEnd('\') -ne $Directory -or
+        $installed[0].DisplayIcon -ne (Join-Path $Directory 'wsl-pilot-gui.exe') -or
+        (Test-Path -LiteralPath (Join-Path $Directory 'wsldashboard.exe'))) {
+        throw "The installed name, directory or binaries still reference the legacy layout: $Directory"
+    }
+}
 function Assert-SetupBrand([string]$Installer, [string]$ExpectedVersion) {
     $resource = (Get-Item -LiteralPath $Installer).VersionInfo
     $name = $resource.ProductName.TrimEnd()
@@ -103,12 +111,13 @@ try {
     if ($FreshOnly) {
         # Uninstall can initialize the user's profile before cleanup. Run this after the
         # WSL test has exercised the upgraded installation with no existing profile.
-        $uninstaller = (Get-ChildItem -LiteralPath $legacyHome -Filter 'unins*.exe' -File).FullName
+        $uninstaller = (Get-ChildItem -LiteralPath $upgradedHome -Filter 'unins*.exe' -File).FullName
         $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
         if ($uninstall.ExitCode -ne 0) { throw "Upgrade uninstall failed: $($uninstall.ExitCode)" }
         Install-Pilot $setup
         Assert-PilotBinaries $freshHome
         Assert-Shortcuts 'WSL Pilot' $freshHome 'wsl-pilot-gui.exe'
+        Assert-InstalledName $freshHome
         Assert-StartupAbsent
         return
     }
@@ -126,6 +135,14 @@ try {
     if ($oldTask.State -ne 'Disabled' -or $oldTask.Actions.Execute -ne (Join-Path $legacyHome 'wsldashboard.exe')) {
         throw 'Legacy task fixture must be disabled and point to the old executable'
     }
+    # 0.14.1 already used the new Installed Apps label while keeping the old directory.
+    $appId = '{5CCAB770-FE6B-4A69-9486-74C5D24D3860}}_is1'
+    $entry = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appId"
+    Set-ItemProperty -LiteralPath $entry -Name DisplayName -Value 'WSL Pilot'
+    if ((Get-Item -LiteralPath $runKey).GetValue('WSLDashboard')) { throw 'Unexpected existing GUI startup value' }
+    $legacyRun = '"' + (Join-Path $legacyHome 'wsldashboard.exe') + '" /silent'
+    Set-ItemProperty -LiteralPath $runKey -Name WSLDashboard -Value $legacyRun
+    $runFixture = $true
 
     # Simulate a running prior image without starting WSL from the old GUI.
     # The real old package and retained task have already been checked above.
@@ -142,25 +159,26 @@ try {
     } finally {
         if (-not $oldProcess.HasExited) { Stop-Process -InputObject $oldProcess -Force }
     }
-    Assert-PilotBinaries $legacyHome
+    Assert-PilotBinaries $upgradedHome
+    $cli = Join-Path $upgradedHome 'wsl-pilot.exe'
     if ($InstallerOnly) {
         $cliVersion = & $cli --version
         if ($LASTEXITCODE -ne 0 -or $cliVersion -ne "wsl-pilot $Version") {
             throw "Installed CLI version does not match the package: $cliVersion"
         }
     }
-    Assert-Shortcuts 'WSL Pilot' $legacyHome 'wsl-pilot-gui.exe'
+    Assert-Shortcuts 'WSL Pilot' $upgradedHome 'wsl-pilot-gui.exe'
     foreach ($link in (Get-Shortcuts 'WSL Dashboard')) {
         if (Test-Path -LiteralPath $link) { throw "Obsolete shortcut survived upgrade: $link" }
     }
-    $uninstallEntries = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -in @('WSL Dashboard', 'WSL Pilot') })
-    if ($uninstallEntries.Count -ne 1 -or $uninstallEntries[0].DisplayName -ne 'WSL Pilot') {
-        throw 'Upgrade left unexpected entries in Windows Installed Apps'
-    }
+    Assert-InstalledName $upgradedHome
+    if (Test-Path -LiteralPath $legacyHome) { throw 'Upgrade left the old installation directory' }
+    $expectedRun = '"' + (Join-Path $upgradedHome 'wsl-pilot-gui.exe') + '" /silent'
+    if ((Get-Item -LiteralPath $runKey).GetValue('WSLDashboard') -ne $expectedRun) { throw 'Upgrade dropped the GUI startup path or mode' }
     $updatedTask = Get-ScheduledTask -TaskName $taskName
-    if ($updatedTask.State -ne 'Disabled' -or $updatedTask.Actions.Execute -ne $oldTask.Actions.Execute -or $updatedTask.Actions.Arguments -ne $oldTask.Actions.Arguments) {
-        throw 'Upgrade changed the existing disabled task'
+    if ($updatedTask.State -ne 'Disabled' -or $updatedTask.Actions.Execute -ne (Join-Path $upgradedHome 'wsl-pilot-gui.exe') -or
+        $updatedTask.Actions.Arguments -ne $oldTask.Actions.Arguments -or $updatedTask.Principal.UserId -ne $oldTask.Principal.UserId) {
+        throw 'Upgrade did not retarget the existing disabled task while preserving its settings'
     }
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
     Install-Pilot $setup
@@ -171,5 +189,6 @@ try {
     }
     throw
 } finally {
+    if ($runFixture) { Remove-ItemProperty -LiteralPath $runKey -Name WSLDashboard -ErrorAction SilentlyContinue }
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
 }

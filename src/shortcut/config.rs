@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 owu <wqh@live.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Model and I/O for the global shortcut configuration file (`%USERPROFILE%\.wsldashboard\shortcuts.toml`).
+// Global shortcut configuration.
 //
 // Configuration example:
 //
@@ -99,11 +99,8 @@ pub struct ShortcutConfigFile {
     pub terminals: HashMap<String, ShortcutEntry>,
 }
 
-// Shortcut config file path: `%USERPROFILE%\.wsldashboard\shortcuts.toml`
 pub fn shortcut_config_path() -> PathBuf {
-    dirs::home_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(".wsldashboard")
+    wsl_pilot::profile::config_dir(&dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")))
         .join("shortcuts.toml")
 }
 

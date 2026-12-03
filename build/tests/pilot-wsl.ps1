@@ -23,7 +23,9 @@ $tar = Join-Path $root 'ubuntu-base.tar.gz'
 $distroRoot = Join-Path $root 'distro'
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $taskName = "WSL Pilot ($sid)"
-$settingsRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.wsldashboard'
+$homePath = [Environment]::GetFolderPath('UserProfile')
+$settingsRoot = Join-Path $homePath '.wsl-pilot'
+$legacySettingsRoot = Join-Path $homePath '.wsldashboard'
 $journalRoot = Join-Path $env:LOCALAPPDATA 'WSL Pilot/intent'
 $guiProcess = $null
 $manual = $null
@@ -63,7 +65,7 @@ function Find-GuiLabel([string]$label) {
     [bool]$card.FindFirst([Windows.Automation.TreeScope]::Descendants, $labelName)
 }
 
-if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
+if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $legacySettingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
     (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue)) {
     throw 'An existing Pilot profile or login task would invalidate the smoke test.'
 }
@@ -83,7 +85,7 @@ try {
         $status = Read-PilotStatus
         $status.actual -eq 'running' -and !$status.background_running -and $status.keepalive -eq 'background-not-running'
     }
-    if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
+    if ((Test-Path -LiteralPath $settingsRoot) -or (Test-Path -LiteralPath $legacySettingsRoot) -or (Test-Path -LiteralPath $journalRoot) -or
         (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue)) {
         throw 'Read-only status created settings or a task.'
     }

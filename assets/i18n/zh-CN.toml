@@ -613,7 +613,7 @@ mirrors_parse_failed = "[Debug] 无法解析本地镜像 JSON 文件。"
 cleanup_script_invalid = "[Debug] 指定的本地清理脚本不存在或不是 .sh 文件。"
 
 [mail]
-title = "系统消息"
+title = "上游公告"
 empty = "暂无消息"
 mark_all_read = "全部已读"
 

@@ -144,7 +144,7 @@ impl ScheduledTask for MessageSyncTask {
         .await
         .map_err(|e| format!("spawn_blocking failed: {}", e))?;
 
-        debug!("message_sync: received data from wslui_helper_sync");
+        debug!("message_sync: received upstream WSLUI announcements");
 
         if !sync_data.messages.is_empty() {
             super::message_handler::handle_messages(&sync_data.messages, app_handle).await;

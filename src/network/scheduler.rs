@@ -139,7 +139,7 @@ fn write_task_xml_file(exe_path: &str) -> Result<PathBuf, String> {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let xml_path = std::env::temp_dir().join(format!("wsldashboard_task_{}.xml", timestamp));
+    let xml_path = std::env::temp_dir().join(format!("wsl-pilot_task_{}.xml", timestamp));
 
     fs::write(&xml_path, bytes).map_err(|e| format!("Failed to write task XML: {}", e))?;
     Ok(xml_path)
